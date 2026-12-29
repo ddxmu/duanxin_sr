@@ -1,0 +1,4 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-section modal-form"><h1>回调地址</h1><p class="muted-text">保存后，独立用户端会将发送状态回调到以下地址。未填写时不启用回调。</p><form method="post" class="form-grid"><label class="full">回调地址<input name="callback_url" value="{{ settings.callback_url if settings else '' }}" placeholder="https://example.com/callback"></label><label class="full">通知邮箱<input name="notify_email" value="{{ settings.notify_email if settings else '' }}" placeholder="用于接收异常提醒"></label><div><button type="submit">保存设置</button></div></form></section>
+{% endblock %}

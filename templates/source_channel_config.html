@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set config = data.config %}
+<section class="source-channel-page">
+  <div class="source-channel-head">
+    <div><h1>通道配置</h1><p>维护供应商发送接口、字段映射和送达回执参数。保存后才会允许已审核任务进入发送队列。</p></div>
+    <a class="source-outline-btn" href="/channels/queue">查看队列监控</a>
+  </div>
+  <div class="source-channel-summary">
+    <article><small>当前状态</small><strong class="{{ 'is-enabled' if config.enabled else 'is-muted' }}">{{ config._state }}</strong><span>通道配置状态</span></article>
+    <article><small>通道名称</small><strong>{{ config.name or '未命名' }}</strong><span>供应商发送链路</span></article>
+    <article><small>接口地址</small><strong class="source-channel-endpoint">{{ config.endpoint or '尚未填写' }}</strong><span>已保存：{{ config._updated_at }}</span></article>
+    <article><small>回执验签密钥</small><strong>{{ data.masked_secret }}</strong><span>不会在页面展示原始密钥</span></article>
+  </div>
+  <article class="source-panel source-channel-panel">
+    <header><div><h2>发送通道参数</h2><p>沿用现有自动发送与回执接口约定；不填写 JSON 时保留当前值。</p></div><span class="source-status {{ 'success' if config.enabled else 'pending' }}">{{ config._state }}</span></header>
+    <form method="post" class="source-channel-form">
+      <label>通道状态<select name="enabled"><option value="0" {% if not config.enabled %}selected{% endif %}>关闭 / 等待配置</option><option value="1" {% if config.enabled %}selected{% endif %}>启用</option></select></label>
+      <label>通道名称<input name="name" maxlength="64" value="{{ config.name }}" placeholder="例如：主短信供应商"></label>
+      <label class="wide">发送接口地址（HTTPS）<input type="url" name="endpoint" value="{{ config.endpoint }}" placeholder="https://短信网关地址/send"></label>
+      <label class="wide">认证请求头 JSON <textarea name="headers" autocomplete="off" placeholder='留空保留当前值；例如 {"Authorization":"Bearer 供应商令牌"}'></textarea><small>{% if config._headers_configured %}当前已保存认证请求头，留空不会覆盖。{% else %}尚未配置认证请求头。{% endif %}</small></label>
+      <label class="wide">固定请求参数 JSON <textarea name="payload" autocomplete="off" placeholder='留空保留当前值；例如 {"account":"供应商账号"}'></textarea><small>{% if config._payload_configured %}当前已保存固定参数，留空不会覆盖。{% else %}尚未配置固定参数。{% endif %}</small></label>
+      <label class="wide">请求字段映射 JSON <textarea name="field_map">{{ config._field_map_json }}</textarea><small>必须包含 mobile、content、client_ref；可增加 signature、purpose。</small></label>
+      <label>成功状态 JSON 路径<input name="success_path" value="{{ config.success_path }}" placeholder="code 或 data.code"></label>
+      <label>成功状态值<input name="success_value" value="{{ config.success_value }}" placeholder="0"></label>
+      <label>通道消息编号 JSON 路径<input name="id_path" value="{{ config.id_path }}" placeholder="message_id 或 data.id"></label>
+      <div class="wide source-channel-actions"><button class="source-primary-btn" type="submit" name="action" value="save">保存通道配置</button><button class="source-outline-btn" type="submit" name="action" value="validate">校验配置</button><a class="source-outline-btn" href="/workflow/gateway">打开高级接口设置</a></div>
+    </form>
+  </article>
+  <p class="source-info-banner">启用前请确认供应商接口、认证信息和回执地址均已联调。页面只校验格式，不会向供应商发送测试短信。</p>
+</section>
+{% endblock %}

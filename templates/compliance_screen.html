@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/compliance-screen.css') }}?v=20261014-report-screen-2">
+</head>
+<body class="compliance-screen-body">
+  <header class="compliance-screen-header">
+    <div class="screen-title-group">
+      <span class="screen-eyebrow">短信合规运营中心</span>
+      <h1>合规运营监控大屏</h1>
+    </div>
+    <div class="screen-header-actions">
+      <time>数据更新时间：{{ screen.generated_at }}</time>
+      <button type="button" onclick="location.reload()">刷新</button>
+      <a href="/statis/content">返回合规报表</a>
+    </div>
+  </header>
+
+  <main class="compliance-screen-main">
+    <section class="screen-kpi-grid" aria-label="合规概览">
+      {% for item in screen.kpis %}
+      <article class="screen-kpi-card" style="--metric-color: {{ item.color }}">
+        <strong>{{ item.value }}</strong>
+        <span>{{ item.label }}</span>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="screen-chart-grid">
+      <article class="screen-panel screen-line-panel">
+        <header class="screen-panel-header">
+          <h2>24 小时发送量 / 到达趋势</h2>
+          <div class="screen-legend" aria-label="图例"><span class="legend-submitted">提交</span><span class="legend-delivered">送达</span></div>
+        </header>
+        <div class="screen-chart-surface">
+          <svg id="compliance-trend-chart" class="screen-line-chart" viewBox="0 0 920 320" role="img" aria-label="24小时发送量和送达趋势图"></svg>
+        </div>
+      </article>
+
+      <article class="screen-panel screen-donut-panel">
+        <header class="screen-panel-header"><h2>拦截类型分布（今日）</h2></header>
+        <div class="screen-chart-surface screen-donut-surface">
+          <div class="screen-donut-legend"><span><i class="legend-monthly"></i>月频次</span><span><i class="legend-nightly"></i>夜间禁发</span></div>
+          <svg id="compliance-donut-chart" class="screen-donut-chart" viewBox="0 0 320 270" role="img" aria-label="拦截类型分布图"></svg>
+        </div>
+      </article>
+    </section>
+
+    <section class="screen-chart-grid screen-bottom-grid">
+      <article class="screen-panel screen-bar-panel">
+        <header class="screen-panel-header"><h2>子端口活跃度 TOP（今日发送）</h2></header>
+        <div class="screen-chart-surface screen-bar-surface">
+          {% for item in screen.port_activity %}
+          <div class="screen-bar-row">
+            <span>{{ item.label }}</span>
+            <div class="screen-bar-track"><i style="width: {{ item.bar_width }}%"></i></div>
+            <b>{{ item.value }}</b>
+          </div>
+          {% else %}<p class="screen-empty">暂无端口发送数据</p>{% endfor %}
+        </div>
+      </article>
+
+      <article class="screen-panel screen-event-panel">
+        <header class="screen-panel-header"><h2>近期熔断/冻结事件</h2></header>
+        <div class="screen-event-table-wrap">
+          <table>
+            <thead><tr><th>事件</th><th>租户</th><th>规则</th><th>状态</th></tr></thead>
+            <tbody>
+              {% for item in screen.fuse_events %}
+              <tr><td>{{ item.id }}</td><td>{{ item.company }}</td><td>{{ item.rule }}</td><td><span class="screen-event-status">{{ item.status }}</span></td></tr>
+              {% else %}<tr><td colspan="4" class="screen-empty">暂无熔断或冻结事件</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+  <script>
+    (() => {
+      const trend = {{ screen.trend|tojson }};
+      const interception = {{ screen.interception|tojson }};
+      const ns = 'http://www.w3.org/2000/svg';
+      const make = (tag, attrs, text) => {
+        const element = document.createElementNS(ns, tag);
+        Object.entries(attrs || {}).forEach(([key, value]) => element.setAttribute(key, value));
+        if (text !== undefined) element.textContent = text;
+        return element;
+      };
+      const smoothPath = (points) => {
+        if (points.length < 2) return points.length ? `M ${points[0][0]} ${points[0][1]}` : '';
+        let path = `M ${points[0][0]} ${points[0][1]}`;
+        for (let index = 0; index < points.length - 1; index += 1) {
+          const previous = points[index - 1] || points[index];
+          const current = points[index];
+          const next = points[index + 1];
+          const following = points[index + 2] || next;
+          const c1 = [current[0] + (next[0] - previous[0]) / 6, current[1] + (next[1] - previous[1]) / 6];
+          const c2 = [next[0] - (following[0] - current[0]) / 6, next[1] - (following[1] - current[1]) / 6];
+          path += ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${next[0]} ${next[1]}`;
+        }
+        return path;
+      };
+      function drawTrend() {
+        const svg = document.getElementById('compliance-trend-chart');
+        const left = 58, right = 895, top = 28, bottom = 260;
+        const max = Math.max(...trend.submitted, ...trend.delivered, 1);
+        svg.innerHTML = '';
+        for (let index = 0; index <= 5; index += 1) {
+          const y = top + ((bottom - top) * index / 5);
+          svg.appendChild(make('line', { x1: left, y1: y, x2: right, y2: y, class: 'screen-grid-line' }));
+          svg.appendChild(make('text', { x: left - 12, y: y + 4, class: 'screen-axis-label', 'text-anchor': 'end' }, String(Math.round(max - (max * index / 5)))));
+        }
+        trend.labels.forEach((label, index) => {
+          const x = left + ((right - left) * index / Math.max(trend.labels.length - 1, 1));
+          svg.appendChild(make('text', { x, y: bottom + 28, class: 'screen-axis-label', 'text-anchor': 'middle' }, label));
+        });
+        const pointsFor = (values) => values.map((value, index) => [left + ((right - left) * index / Math.max(values.length - 1, 1)), top + ((bottom - top) * (1 - (value / max)))]);
+        const submitted = pointsFor(trend.submitted);
+        const delivered = pointsFor(trend.delivered);
+        const area = `${smoothPath(submitted)} L ${submitted[submitted.length - 1][0]} ${bottom} L ${submitted[0][0]} ${bottom} Z`;
+        svg.appendChild(make('path', { d: area, class: 'screen-trend-area' }));
+        [[submitted, '#2f99ff', 'screen-trend-submitted'], [delivered, '#55d322', 'screen-trend-delivered']].forEach(([points, color, className]) => {
+          svg.appendChild(make('path', { d: smoothPath(points), class: className, stroke: color }));
+          points.forEach(([x, y]) => svg.appendChild(make('circle', { cx: x, cy: y, r: 3.5, fill: color, class: 'screen-trend-dot' })));
+        });
+      }
+      function drawDonut() {
+        const svg = document.getElementById('compliance-donut-chart');
+        const values = [Number(interception.monthly) || 0, Number(interception.nightly) || 0];
+        const colors = ['#4d91ff', '#6cf1ab'];
+        const total = Math.max(values.reduce((sum, value) => sum + value, 0), 1);
+        const cx = 160, cy = 142, radius = 78, stroke = 38;
+        svg.innerHTML = '';
+        let start = -Math.PI / 2;
+        values.forEach((value, index) => {
+          const arc = Math.PI * 2 * (value / total);
+          const end = start + Math.max(arc - 0.02, 0);
+          const point = (angle) => [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+          const first = point(start), last = point(end);
+          const path = `M ${first[0]} ${first[1]} A ${radius} ${radius} 0 ${arc > Math.PI ? 1 : 0} 1 ${last[0]} ${last[1]}`;
+          svg.appendChild(make('path', { d: path, fill: 'none', stroke: colors[index], 'stroke-width': stroke, 'stroke-linecap': 'butt', class: 'screen-donut-segment' }));
+          start += arc;
+        });
+        svg.appendChild(make('circle', { cx, cy, r: 58, class: 'screen-donut-hole' }));
+        svg.appendChild(make('text', { x: cx, y: cy + 7, class: 'screen-donut-total', 'text-anchor': 'middle' }, String(total === 1 && !values.some(Boolean) ? 0 : total)));
+      }
+      drawTrend();
+      drawDonut();
+    })();
+  </script>
+</body>
+</html>

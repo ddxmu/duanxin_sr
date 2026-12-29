@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if role == 'admin' %}
+<section class="source-sms-page">
+  <header class="source-sms-title"><h1>短信发送</h1></header>
+  <article class="source-panel source-sms-panel">
+    <nav class="source-sms-tabs" aria-label="短信发送方式">
+      <a class="active" href="/send-msg.html">快速发送</a>
+      <a href="/MemberTemplate/freetemplateView">模板短信</a>
+      <a href="/task/task_1">批量导入发送</a>
+    </nav>
+    <form method="post" class="source-sms-form">
+      <div class="source-sms-grid">
+        <label class="source-sms-field source-sms-recipient">
+          <span><i>*</i> 接收号码</span>
+          <textarea name="mobile" required placeholder="输入手机号码，多个号码用逗号分隔"></textarea>
+          <small>已输入 0 个号码，单次最多 200 个</small>
+        </label>
+
+        <label class="source-sms-field source-sms-signature">
+          <span><i>*</i> 短信签名</span>
+          <select name="signature"><option value="">选择短信签名</option>{% for signature in signatures %}<option value="{{ signature.content }}">{{ signature.name }}</option>{% endfor %}</select>
+        </label>
+
+        <label class="source-sms-field source-sms-content">
+          <span><i>*</i> 短信内容</span>
+          <textarea name="content" maxlength="500" required placeholder="输入短信内容"></textarea>
+          <small class="source-sms-counter">0 / 500</small>
+        </label>
+
+        <div class="source-sms-route">
+          <label class="source-sms-field">
+            <span>路由规则</span>
+            <select name="route_rule"><option>自动选择（按路由规则）</option><option>南方电网移动通道</option><option>南方电网联通通道</option></select>
+          </label>
+        </div>
+
+        <fieldset class="source-sms-time">
+          <legend>发送时间</legend>
+          <label><input type="radio" name="send_time" value="now" checked> <span>立即发送</span></label>
+          <label><input type="radio" name="send_time" value="scheduled"> <span>定时发送</span></label>
+        </fieldset>
+
+        <aside class="source-sms-preview" aria-live="polite">
+          <span>发送预览</span>
+          <strong>输入内容后将显示预览</strong>
+          <small>约 1 条计费</small>
+        </aside>
+      </div>
+
+      {% if products %}<input type="hidden" name="product_id" value="{{ products[0].id }}">{% endif %}
+      <div class="source-sms-actions">
+        <button class="source-primary-btn" type="submit">➤&nbsp; 发送短信</button>
+        <button class="source-outline-btn" type="reset">重 置</button>
+      </div>
+  </form>
+</article>
+</section>
+<script>
+(() => {
+  const form = document.querySelector('.source-sms-form');
+  if (!form) return;
+  const mobile = form.querySelector('[name="mobile"]');
+  const signature = form.querySelector('[name="signature"]');
+  const content = form.querySelector('[name="content"]');
+  const mobileHint = form.querySelector('.source-sms-recipient small');
+  const counter = form.querySelector('.source-sms-counter');
+  const preview = form.querySelector('.source-sms-preview strong');
+  const billing = form.querySelector('.source-sms-preview small');
+  const update = () => {
+    const numbers = (mobile?.value || '').split(/[，,\s]+/).filter(Boolean);
+    const body = (content?.value || '').trim();
+    const sign = signature?.value ? `【${signature.value}】` : '';
+    const fullText = `${sign}${body}`;
+    const count = Math.max(1, Math.ceil(fullText.length / 70));
+    if (mobileHint) mobileHint.textContent = `已输入 ${numbers.length} 个号码，单次最多 200 个`;
+    if (counter) counter.textContent = `${content?.value.length || 0} / 500`;
+    if (preview) preview.textContent = fullText || '输入内容后将显示预览';
+    if (billing) billing.textContent = `约 ${body ? count : 1} 条计费`;
+  };
+  [mobile, signature, content].filter(Boolean).forEach((field) => {
+    field.addEventListener('input', update);
+    field.addEventListener('change', update);
+  });
+  form.addEventListener('reset', () => window.setTimeout(update, 0));
+  update();
+})();
+</script>
+{% else %}
+<section class="user-section"><h1>短信发送</h1>
+  <div class="flash" style="margin-bottom:18px">当前合规口径：业务类每号码 4 条/日、20 条/月；商业类 2 条/日、6 条/月；超限号码将被自动拦截并计入拦截台账。</div>
+  <div class="tabs user-tabs"><b>快速发送</b><a href="/template-list.html">模板短信</a><a href="/task-list.html">批量导入发送</a></div>
+  <form method="post" class="form-grid">
+    <label class="full">* 接收号码<textarea name="mobile" required placeholder="输入手机号码，多个号码用逗号分隔"></textarea><small>已输入 0 个号码，单次最多 200 个</small></label>
+    <label>* 短信签名<select name="signature"><option value="">请选择短信签名</option>{% for signature in signatures %}<option value="{{ signature.content }}">{{ signature.name }}</option>{% endfor %}</select></label>
+    <label>* 短信产品<select name="product_id" required><option value="">请选择短信产品</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}（余额 {{ '%.2f'|format(p.balance) }} 元）</option>{% endfor %}</select></label>
+    <label class="full">* 短信内容<textarea name="content" maxlength="500" required placeholder="输入短信内容"></textarea><small>0 / 500</small></label>
+    <label>路由规则<select><option>自动选择（按路由规则）</option><option>南方电网移动通道</option><option>南方电网联通通道</option></select></label>
+    <label>发送时间<select><option>立即发送</option><option>定时发送</option></select></label>
+    <div class="full"><button type="submit">➤ 发送短信</button><button type="reset" class="muted" style="margin-left:8px">重置</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

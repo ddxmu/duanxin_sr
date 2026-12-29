@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .sp-policy{width:100%;max-width:1280px;margin:0 auto;padding:24px 28px 48px;box-sizing:border-box;color:#25354b}
+  .sp-policy-head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;margin-bottom:18px;padding:26px 28px;border:1px solid #dce7f4;border-top:4px solid #2674df;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#f2f7ff 100%);box-shadow:0 10px 28px rgba(31,55,86,.07)}
+  .sp-policy-kicker{margin:0 0 7px;color:#286fd3;font-size:13px;font-weight:700;letter-spacing:.08em}
+  .sp-policy h1{margin:0;color:#203450;font-size:28px}.sp-policy-head p{max-width:820px;margin:12px 0 0;color:#687b94;line-height:1.75}
+  .sp-policy-link{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border:1px solid #cddff5;border-radius:8px;color:#286fd3;background:#fff;text-decoration:none;white-space:nowrap}
+  .sp-policy-card{border:1px solid #dce7f4;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(31,55,86,.06);overflow:hidden}
+  .sp-policy-section{padding:24px 26px}.sp-policy-section + .sp-policy-section{border-top:1px solid #edf2f7}.sp-policy-section h2{margin:0 0 7px;color:#263c5a;font-size:19px}.sp-policy-section>p{margin:0 0 18px;color:#75869b;font-size:13px}
+  .sp-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}.sp-policy-field{display:grid;gap:7px;color:#536a86;font-size:14px;font-weight:600}.sp-policy-field input,.sp-policy-field select,.sp-policy-field textarea{width:100%;box-sizing:border-box;border:1px solid #cfdeee;border-radius:8px;padding:11px 12px;color:#25354b;background:#fff;font:inherit;font-weight:400}.sp-policy-field input,.sp-policy-field select{height:44px}.sp-policy-field textarea{min-height:90px;resize:vertical}.sp-policy-field input:focus,.sp-policy-field select:focus,.sp-policy-field textarea:focus{outline:3px solid rgba(38,116,223,.13);border-color:#2674df}.sp-policy-field small{color:#8a9aab;font-size:12px;font-weight:400;line-height:1.5}.sp-policy-wide{grid-column:1/-1}
+  .sp-policy-callout{margin-top:18px;padding:13px 15px;border-left:3px solid #2674df;border-radius:7px;background:#f1f7ff;color:#5d728d;font-size:13px;line-height:1.7}.sp-policy-actions{display:flex;justify-content:flex-end;gap:10px;padding:20px 26px;background:#fbfcfe;border-top:1px solid #edf2f7}.sp-policy-btn{min-width:150px;min-height:44px;border:1px solid #2674df;border-radius:8px;padding:0 18px;color:#fff!important;background:#2674df!important;box-shadow:0 4px 12px rgba(38,116,223,.2);font:inherit;font-weight:700;cursor:pointer}.sp-policy-btn:hover{background:#1d5fbe!important;border-color:#1d5fbe}.sp-policy-secondary{display:inline-flex;align-items:center;justify-content:center;min-width:150px;min-height:42px;border:1px solid #cddff5;border-radius:8px;color:#286fd3;background:#fff;text-decoration:none}
+  @media(max-width:760px){.sp-policy{padding:16px 14px 32px}.sp-policy-head{display:block;padding:20px}.sp-policy-head .sp-policy-link{margin-top:16px}.sp-policy-grid{grid-template-columns:1fr}.sp-policy-wide{grid-column:auto}.sp-policy-section{padding:20px}.sp-policy-actions{padding:16px 20px;display:grid;grid-template-columns:1fr}.sp-policy-btn,.sp-policy-secondary{width:100%;box-sizing:border-box}}
+</style>
+<section class="sp-policy">
+  <header class="sp-policy-head">
+    <div>
+      <p class="sp-policy-kicker">{{ meta.domain }} · 发送前置校验</p>
+      <h1>{{ title }}</h1>
+      <p>统一配置商业营销短信的允许发送时段、号码与租户频次、内容去重和子端口峰值。保存后会同步到用户端提交与管理端审核后的发送决策。</p>
+    </div>
+    <a class="sp-policy-link" href="/workflow/policy">打开完整风控设置</a>
+  </header>
+  <form method="post" class="sp-policy-card">
+    <input type="hidden" name="csrf_token" value="{{ workflow_csrf }}">
+    <section class="sp-policy-section">
+      <h2>商业营销短信规则</h2>
+      <p>以下 5 项参数对应频次策略与限流核心配置，0 表示不启用该项上限；时间按平台时区执行。</p>
+      <div class="sp-policy-grid">
+        <label class="sp-policy-field">允许发送开始时间
+          <input type="time" name="sms_marketing_start" value="{{ settings.sms_marketing_start }}" required>
+          <small>营销短信允许发送时段的起点。</small>
+        </label>
+        <label class="sp-policy-field">允许发送结束时间
+          <input type="time" name="sms_marketing_end" value="{{ settings.sms_marketing_end }}" required>
+          <small>营销短信允许发送时段的终点，跨午夜时段也支持。</small>
+        </label>
+        <label class="sp-policy-field">单号码每日接收同一租户短信上限（条/日）
+          <input type="number" name="sms_marketing_per_mobile_day" min="0" max="100000" value="{{ settings.sms_marketing_per_mobile_day }}" required>
+          <small>按“租户 + 手机号 + 营销类别”统计。</small>
+        </label>
+        <label class="sp-policy-field">相同内容去重时间窗（分钟）
+          <input type="number" name="sms_marketing_duplicate_minutes" min="0" max="1440" value="{{ settings.sms_marketing_duplicate_minutes }}" required>
+          <small>同一租户对同一号码的相同营销内容在窗口内只允许一次。</small>
+        </label>
+        <label class="sp-policy-field">单租户日发送总量上限（条/日）
+          <input type="number" name="sms_marketing_per_owner_day" min="0" max="1000000" value="{{ settings.sms_marketing_per_owner_day }}" required>
+          <small>按租户当天所有营销短信的接收号码条数统计。</small>
+        </label>
+        <label class="sp-policy-field">单端口峰值阈值（条/分钟）
+          <input type="number" name="sms_marketing_per_port_peak_threshold" min="0" max="1000000" value="{{ settings.sms_marketing_per_port_peak_threshold }}" required>
+          <small>按“租户 + 子端口”统计最近滚动 1 分钟内的营销发送量。</small>
+        </label>
+      </div>
+      <div class="sp-policy-callout">所有被拦截的决策仍会写入发送日志和合规事件，便于后续审核、统计与追溯。</div>
+    </section>
+    <section class="sp-policy-section">
+      <h2>合规辅助设置</h2>
+      <p>保留原有的同意凭证、留存和风险词控制，避免只调整频次后遗漏合规前置条件。</p>
+      <div class="sp-policy-grid">
+        <label class="sp-policy-field">发送前强制校验收件人同意凭证
+          <select name="sms_require_consent"><option value="1" {% if settings.sms_require_consent == '1' %}selected{% endif %}>是</option><option value="0" {% if settings.sms_require_consent != '1' %}selected{% endif %}>否（不建议）</option></select>
+        </label>
+        <label class="sp-policy-field">发送记录留存天数
+          <input type="number" name="sms_retention_days" min="1" max="3650" value="{{ settings.sms_retention_days }}" required>
+        </label>
+        <label class="sp-policy-field sp-policy-wide">风险关键词（逗号分隔）
+          <textarea name="sms_risk_keywords" maxlength="1000">{{ settings.sms_risk_keywords }}</textarea>
+        </label>
+      </div>
+    </section>
+    <div class="sp-policy-actions"><a class="sp-policy-secondary" href="{{ request.path }}">重置当前页面</a><button class="sp-policy-btn" type="submit">保存频次策略</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <div class="user-dashboard-title">快速开始</div>
+  <div class="quick-grid">
+    <a class="quick-card" href="/send-msg.html"><span class="quick-icon layui-icon layui-icon-release" aria-hidden="true"></span><strong>发送短信</strong><small>快速提交短信任务</small></a>
+    <a class="quick-card" href="/msg-list.html"><span class="quick-icon layui-icon layui-icon-log" aria-hidden="true"></span><strong>发送记录</strong><small>查询历史发送情况</small></a>
+    <a class="quick-card" href="/template-list.html"><span class="quick-icon layui-icon layui-icon-template" aria-hidden="true"></span><strong>模板管理</strong><small>维护常用短信模板</small></a>
+    <a class="quick-card" href="/money-summary.html"><span class="quick-icon layui-icon layui-icon-rmb" aria-hidden="true"></span><strong>费用账单</strong><small>查看账单与费用明细</small></a>
+  </div>
+</section>
+<section style="margin-top:22px">
+  <div class="user-dashboard-title">服务概览</div>
+  <div class="overview-grid">
+    <article class="overview-card"><div class="metric-label">今日发送</div><div class="metric-value">{{ stats['今日已发送'] }}</div><small>昨日 {{ stats['昨日已发送'] }}</small></article>
+    <article class="overview-card"><div class="metric-label">发送成功率</div><div class="metric-value">{{ stats['发送成功率'] }}%</div><small>成功 {{ stats['成功数'] }}</small></article>
+    <article class="overview-card"><div class="metric-label">可用额度</div><div class="metric-value">¥{{ stats['可用额度'] }}</div><small>当前账户可用余额</small></article>
+    <article class="overview-card"><div class="metric-label">待处理投诉</div><div class="metric-value">{{ stats['投诉数'] }}</div><small>请及时关注客户反馈</small></article>
+  </div>
+</section>
+{% endblock %}

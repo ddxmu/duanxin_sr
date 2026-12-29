@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% macro pager(total, current_page, pages, per_page) -%}
+<footer class="user-service-footer">
+  <span>共 {{ total }} 条　每页 {{ per_page }} 条</span>
+  <nav class="user-service-pager" aria-label="分页">
+    {% if current_page > 1 %}<a href="?page={{ current_page - 1 }}">‹</a>{% else %}<span class="disabled">‹</span>{% endif %}
+    {% for number in range(1, pages + 1) if number <= 5 %}<a class="{% if number == current_page %}active{% endif %}" href="?page={{ number }}">{{ number }}</a>{% endfor %}
+    {% if current_page < pages %}<a href="?page={{ current_page + 1 }}">›</a>{% else %}<span class="disabled">›</span>{% endif %}
+  </nav>
+</footer>
+{%- endmacro %}
+
+{% block content %}
+<section class="user-service-page">
+  {% if kind == 'complaints' %}
+  <article class="user-service-panel user-complaints-panel">
+    <header class="user-service-toolbar user-complaints-toolbar">
+      <h1>投诉工单管理</h1>
+      <form method="get" class="user-service-filter-form">
+        <select name="status" aria-label="状态"><option value="">状态</option>{% for value in ['新建','处理中','已分派','已办结','已关闭'] %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+        <select name="source" aria-label="来源"><option value="">来源</option>{% for value in ['来电','邮件','12321转办','用户提交'] %}<option value="{{ value }}" {% if filters.source == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+        <select name="sla" aria-label="SLA状态"><option value="">SLA状态</option><option value="正常" {% if filters.sla == '正常' %}selected{% endif %}>正常</option><option value="已超时" {% if filters.sla == '已超时' %}selected{% endif %}>已超时</option></select>
+        <input name="mobile" value="{{ filters.mobile }}" placeholder="手机号">
+        <button class="user-service-primary" type="submit">⌕ 查询</button>
+      </form>
+      <details class="user-service-add-details"><summary class="user-service-primary">＋ 新建工单</summary>
+        <form method="post" class="user-service-popover-form"><input type="hidden" name="action" value="add"><label>投诉主题<input name="subject" required placeholder="例如：内容违规"></label><label>投诉号码<input name="mobile" placeholder="手机号"></label><label>来源<select name="source"><option>用户提交</option><option>来电</option><option>邮件</option><option>12321转办</option></select></label><label class="full">问题描述<textarea name="content" required placeholder="请输入问题描述"></textarea></label><button class="user-service-primary" type="submit">提交工单</button></form>
+      </details>
+      <button class="user-service-outline" type="button" onclick="alert('SLA 规则：新建工单 24 小时内响应，超时自动升级。')">◷ SLA 规则</button>
+    </header>
+    <div class="user-complaint-sync-notice">工单提交后会进入管理端投诉管理统一处理；分派、处理中、办结状态会自动同步，原始投诉记录不会被删除。</div>
+    <div class="user-service-table-wrap"><table class="user-service-table user-complaints-table"><thead><tr><th>工单号</th><th>来源</th><th>类型</th><th>投诉号码</th><th>租户</th><th>状态</th><th>处理人</th><th>SLA</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+      {% for row in rows %}<tr><td>{{ row.ticket_no }}</td><td>{{ row.source }}</td><td>{{ row.complaint_type }}</td><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.tenant }}</td><td><span class="user-service-status {% if row.status in ['已办结','已关闭'] %}success{% elif row.status == '处理中' %}processing{% else %}pending{% endif %}">{{ row.status }}</span></td><td>{{ row.assignee }}</td><td><span class="user-service-sla {% if row.sla_status in ['正常','—'] %}neutral{% else %}late{% endif %}">{{ row.sla_status }}</span></td><td>{{ row.created_at }}</td><td><details class="user-service-detail"><summary class="user-service-link">详情</summary><div class="user-service-detail-popover"><strong>{{ row.subject }}</strong><p>{{ row.content|mask_sensitive }}</p><form method="post" onsubmit="return confirm('确定撤回这条投诉工单吗？原始记录仍会保留。')"><input type="hidden" name="action" value="delete"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="user-service-danger" type="submit">撤回工单</button></form></div></details></td></tr>{% else %}<tr><td class="empty" colspan="10">暂无数据</td></tr>{% endfor %}
+    </tbody></table></div>
+    {{ pager(total, current_page, pages, per_page) }}
+  </article>
+
+  {% elif kind == 'blacklist' %}
+  <article class="user-service-panel">
+    <header class="user-service-toolbar"><h1>自有黑名单</h1><form method="post" class="user-service-quick-add"><input type="hidden" name="action" value="add"><input name="mobile" placeholder="输入手机号添加" required><input name="reason" placeholder="原因" value="手工添加"><button class="user-service-primary" type="submit">＋ 添加</button></form><button class="user-service-outline" type="button" onclick="document.getElementById('blacklist-batch').hidden=!document.getElementById('blacklist-batch').hidden">▧ 批量导入</button></header>
+    <form id="blacklist-batch" class="user-service-batch-form" method="post" hidden><input type="hidden" name="action" value="batch_add"><label>手机号（每行一个）<textarea name="mobiles" placeholder="请输入手机号"></textarea></label><label>原因<input name="reason" value="批量导入"></label><button class="user-service-primary" type="submit">保存导入</button></form>
+    <div class="user-service-table-wrap"><table class="user-service-table user-blacklist-table"><thead><tr><th>手机号</th><th>原因</th><th>来源</th><th>添加时间</th><th>操作</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.reason|mask_sensitive }}</td><td><span class="user-service-tag">{{ row.source }}</span></td><td>{{ row.created_at }}</td><td><form method="post" onsubmit="return confirm('确定移出这个号码吗？')"><input type="hidden" name="action" value="remove"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="user-service-danger user-service-text-button" type="submit">移出</button></form></td></tr>{% else %}<tr><td class="empty" colspan="5">暂无数据</td></tr>{% endfor %}</tbody></table></div>
+    {{ pager(total, current_page, pages, per_page) }}
+  </article>
+
+  {% elif kind == 'whitelist' %}
+  <article class="user-service-panel">
+    <header class="user-service-toolbar"><h1>白名单</h1><form method="post" class="user-service-quick-add"><input type="hidden" name="action" value="add"><input name="mobile" placeholder="输入手机号添加" required><input name="note" placeholder="原因" value="重点客户白名单"><button class="user-service-primary" type="submit">＋ 添加</button></form><button class="user-service-outline" type="button" onclick="document.getElementById('whitelist-batch').hidden=!document.getElementById('whitelist-batch').hidden">▧ 批量导入</button></header>
+    <form id="whitelist-batch" class="user-service-batch-form" method="post" hidden><input type="hidden" name="action" value="batch_add"><label>手机号（每行一个）<textarea name="mobiles" placeholder="请输入手机号"></textarea></label><label>原因<input name="note" value="重点客户白名单"></label><button class="user-service-primary" type="submit">保存导入</button></form>
+    <div class="user-service-table-wrap"><table class="user-service-table user-whitelist-table"><thead><tr><th>手机号</th><th>原因</th><th>添加时间</th><th>操作</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.note|mask_sensitive }}</td><td>{{ row.created_at }}</td><td><form method="post" onsubmit="return confirm('确定移出这个号码吗？')"><input type="hidden" name="action" value="remove"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="user-service-danger user-service-text-button" type="submit">移出</button></form></td></tr>{% else %}<tr><td class="empty" colspan="4">暂无数据</td></tr>{% endfor %}</tbody></table></div>
+    {{ pager(total, current_page, pages, per_page) }}
+  </article>
+
+  {% elif kind == 'unsubscribe' %}
+  <article class="user-service-panel user-unsubscribe-panel">
+    <nav class="user-service-tabs" aria-label="退订功能"><button class="active" type="button">退订台账</button><button type="button">上行记录</button><button type="button">指令库配置</button><button type="button">退订后缀</button><button type="button">统计报表</button></nav>
+    <div class="user-service-table-wrap"><table class="user-service-table user-unsubscribe-table"><thead><tr><th>时间</th><th>手机号</th><th>触发关键词</th><th>来源</th><th>通道</th><th>租户</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.created_at }}</td><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.reason|mask_sensitive }}</td><td><span class="user-service-source-pill">{{ row.source }}</span></td><td>{{ row.channel }}</td><td>{{ row.tenant }}</td></tr>{% else %}<tr><td class="empty" colspan="6">暂无数据</td></tr>{% endfor %}</tbody></table></div>
+    {{ pager(total, current_page, pages, per_page) }}
+    <section class="user-unsubscribe-recovery"><h2>拒收恢复申请</h2><form method="post" class="user-recovery-form"><input type="hidden" name="action" value="recover"><input name="recover_mobile" placeholder="曾回复退订的手机号" required><input name="recover_reason" placeholder="申请恢复接收理由" required><button class="user-service-primary" type="submit">提交申请</button></form><p>依据监管要求，恢复接收须向平台申请并经人工审批（不设置拒收门槛，审批限时办结）</p><table class="user-service-table"><thead><tr><th>号码</th><th>理由</th><th>状态</th><th>审批备注</th></tr></thead><tbody>{% for row in recoveries %}<tr><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.reason|mask_sensitive }}</td><td>{{ row.status }}</td><td>{{ row.note|mask_sensitive or '—' }}</td></tr>{% else %}<tr><td class="empty" colspan="4">暂无数据</td></tr>{% endfor %}</tbody></table></section>
+  </article>
+
+  {% elif kind == 'callback' %}
+  <article class="user-service-panel user-callback-panel"><header><h1>Webhook 配置</h1></header><form method="post" class="user-callback-form"><label class="user-callback-switch"><span>启用 Webhook</span><input type="checkbox" name="enabled" value="1" {% if not settings or settings.enabled == '1' %}checked{% endif %}><b>启用</b></label><label><span>回调地址</span><input name="callback_url" value="{{ settings.callback_url if settings else '' }}" placeholder="https://your-api.com/sms/callback"></label><fieldset><legend>订阅事件</legend><label><input type="checkbox" name="status_report" value="1" {% if not settings or settings.status_report == '1' %}checked{% endif %}> 状态报告推送</label><label><input type="checkbox" name="upstream_reply" value="1" {% if settings and settings.upstream_reply == '1' %}checked{% endif %}> 上行回复消息</label></fieldset><div class="user-callback-number-grid"><label><span>重试次数</span><input type="number" min="0" max="20" name="retries" value="{{ settings.retries if settings else '3' }}"></label><label><span>超时时间(ms)</span><input type="number" min="100" name="timeout" value="{{ settings.timeout if settings else '5000' }}"></label><label><span>Secret</span><input type="password" name="secret" value="{{ settings.secret if settings else '' }}" placeholder="用于签名验证"></label></div><input type="hidden" name="notify_email" value="{{ settings.notify_email if settings else '' }}"><div class="user-callback-actions"><button class="user-service-primary" type="submit">保存配置</button><button class="user-service-outline" type="button" onclick="alert('验证通知已加入本地发送队列')">发送验证通知</button></div></form><div class="user-service-info">ⓘ Webhook 用于接收飞鸽等上游通道的状态报告推送和上行消息。当短信状态发生变化时，系统会向配置的回调地址发送 POST 请求。</div></article>
+  {% endif %}
+</section>
+{% endblock %}

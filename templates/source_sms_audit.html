@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="source-sms-audit-page">
+  <div class="source-page-heading">
+    <div><h1>签名与模板报备审核</h1><p>审核本地短信签名与模板，结果会同步回短信管理目录</p></div>
+    <div class="source-heading-actions">
+      <button class="source-outline-btn" type="button" onclick="location.reload()">↻ 刷新</button>
+      <button class="source-primary-btn" type="button" onclick="document.getElementById('sms-audit-add').open = true">＋ {% if tab == 'templates' %}新建模板{% else %}新建签名{% endif %}</button>
+    </div>
+  </div>
+
+  <div class="source-sms-audit-tabs"><a class="{% if tab != 'templates' %}active{% endif %}" href="{{ request.path }}">签名报备</a><a class="{% if tab == 'templates' %}active{% endif %}" href="{{ request.path }}?tab=templates">模板报备</a></div>
+
+  <details id="sms-audit-add" class="source-sms-catalog-editor">
+    <summary>新增{% if tab == 'templates' %}模板{% else %}签名{% endif %}</summary>
+    <form method="post" class="source-sms-catalog-form">
+      <input type="hidden" name="action" value="add">
+      <input type="hidden" name="entity" value="{{ 'template' if tab == 'templates' else 'signature' }}">
+      {% if tab == 'templates' %}
+        <label>模板名称*<input name="name" required placeholder="例如：登录验证码模板"></label>
+        <label>用途<select name="purpose"><option>通知</option><option>验证码</option><option>营销</option></select></label>
+        <label>绑定端口<input name="port" value="1069-0002（通知）" required></label>
+        <label>绑定签名<input name="signature" value="中国南方电网有限责任公司"></label>
+        <label class="wide">模板内容*<textarea name="content" required placeholder="输入短信内容，可使用 ${code} 变量"></textarea></label>
+        <label>审核状态<select name="review_status"><option>待审核</option><option>已通过</option><option>已驳回</option></select></label>
+        <label>审核备注<input name="review_note" placeholder="审核说明"></label>
+        <label>状态<select name="status"><option>启用</option><option>停用</option></select></label>
+      {% else %}
+        <label>签名名称*<input name="name" required placeholder="例如：中国南方电网有限责任公司"></label>
+        <label>用途<select name="purpose"><option>通知</option><option>验证码</option><option>营销</option></select></label>
+        <label>绑定端口<input name="port" value="1069-0002（通知）" required></label>
+        <label>签名内容*<input name="content" required placeholder="例如：【中国南方电网有限责任公司】"></label>
+        <label>备案凭证号<input name="credential_no" value="-"></label>
+        <label>关联通道<input name="channels" value="飞鸽、梦网"></label>
+        <label>审核状态<select name="review_status"><option>待审核</option><option>已通过</option><option>已驳回</option></select></label>
+        <label>状态<select name="status"><option>生效</option><option>停用</option></select></label>
+      {% endif %}
+      <div class="source-sms-catalog-editor-actions"><button class="source-primary-btn" type="submit">保存</button><button class="source-outline-btn" type="button" onclick="document.getElementById('sms-audit-add').open=false">取消</button></div>
+    </form>
+  </details>
+
+  <article class="source-panel source-sms-catalog-panel">
+    {% if tab != 'templates' %}
+    <div class="source-table-wrap"><table class="source-data-table source-sms-audit-table"><thead><tr><th>签名名称</th><th>签名内容</th><th>租户</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      {% for row in signatures %}
+      <tr>
+        <td class="source-sms-name">{{ row.name }}</td><td>{{ row.content }}</td><td>{{ row.name|lower|replace('一汽','yq') }}</td>
+        <td><span class="source-sms-badge {{ 'success' if row.review_status == '已通过' else 'danger' if row.review_status == '已驳回' else 'pending' }}">{{ row.review_status }}</span></td>
+        <td><div class="source-row-actions">
+          {% if row.review_status == '待审核' %}<form method="post"><input type="hidden" name="entity" value="signature"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="table-link" name="action" value="approve" type="submit">通过</button></form><form method="post"><input type="hidden" name="entity" value="signature"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="table-link danger-link" name="action" value="reject" type="submit">拒绝</button></form>{% endif %}
+          <details class="source-edit-details"><summary>编辑</summary><form method="post" class="source-sms-inline-form"><input type="hidden" name="entity" value="signature"><input type="hidden" name="action" value="edit"><input type="hidden" name="record_id" value="{{ row.id }}"><label>签名名称<input name="name" value="{{ row.name }}" required></label><label>签名内容<input name="content" value="{{ row.content }}" required></label><label>用途<input name="purpose" value="{{ row.purpose }}" required></label><label>绑定端口<input name="port" value="{{ row.port }}" required></label><label>备案凭证号<input name="credential_no" value="{{ row.credential_no }}"></label><label>关联通道<input name="channels" value="{{ row.channels }}"></label><label>审核状态<input name="review_status" value="{{ row.review_status }}"></label><label>状态<input name="status" value="{{ row.status }}"></label><button class="source-primary-btn" type="submit">保存修改</button></form></details>
+          <form method="post" onsubmit="return confirm('确定删除这条报备记录吗？')"><input type="hidden" name="entity" value="signature"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="table-link danger-link" name="action" value="delete" type="submit">删除</button></form>
+        </div></td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="empty">暂无待审签名</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}
+    <div class="source-table-wrap"><table class="source-data-table source-sms-audit-table"><thead><tr><th>模板名称</th><th>模板内容</th><th>租户</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      {% for row in templates %}
+      <tr>
+        <td class="source-sms-name">{{ row.name }}</td><td class="source-sms-content-cell">{{ row.content }}</td><td>{{ row.signature or 'csg_main' }}</td>
+        <td><span class="source-sms-badge {{ 'success' if row.review_status == '已通过' else 'danger' if row.review_status == '已驳回' else 'pending' }}">{{ row.review_status }}</span></td>
+        <td><div class="source-row-actions">
+          {% if row.review_status == '待审核' %}<form method="post"><input type="hidden" name="entity" value="template"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="table-link" name="action" value="approve" type="submit">通过</button></form><form method="post"><input type="hidden" name="entity" value="template"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="table-link danger-link" name="action" value="reject" type="submit">拒绝</button></form>{% endif %}
+          <details class="source-edit-details"><summary>编辑</summary><form method="post" class="source-sms-inline-form"><input type="hidden" name="entity" value="template"><input type="hidden" name="action" value="edit"><input type="hidden" name="record_id" value="{{ row.id }}"><label>模板名称<input name="name" value="{{ row.name }}" required></label><label>用途<input name="purpose" value="{{ row.purpose }}" required></label><label>绑定端口<input name="port" value="{{ row.port }}" required></label><label>绑定签名<input name="signature" value="{{ row.signature }}"></label><label class="wide">模板内容<textarea name="content" required>{{ row.content }}</textarea></label><label>审核状态<input name="review_status" value="{{ row.review_status }}"></label><label>审核备注<input name="review_note" value="{{ row.review_note }}"></label><label>状态<input name="status" value="{{ row.status }}"></label><button class="source-primary-btn" type="submit">保存修改</button></form></details>
+          <form method="post" onsubmit="return confirm('确定删除这条报备记录吗？')"><input type="hidden" name="entity" value="template"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="table-link danger-link" name="action" value="delete" type="submit">删除</button></form>
+        </div></td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="empty">暂无待审模板</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% endif %}
+    <footer class="source-table-footer">审批和维护操作仅更新 8350 本地独立业务数据库，不向外部短信通道提交数据。</footer>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="workflow-panel">
+  <div class="workflow-head"><div><h1>{{ title }}</h1><p class="workflow-note">营销短信只在允许时段发送，必须留存收件人同意凭证，并按账号、号码和内容执行限流、去重与风险词拦截。</p></div><a href="/audit-list?view=compliance">合规台账</a></div>
+  <form method="post" class="workflow-form">
+    <input type="hidden" name="csrf_token" value="{{ workflow_csrf }}">
+    <label>营销允许开始时间<input type="time" name="sms_marketing_start" value="{{ settings.sms_marketing_start }}" required></label>
+    <label>营销允许结束时间<input type="time" name="sms_marketing_end" value="{{ settings.sms_marketing_end }}" required></label>
+    <label>单号码每日上限<input type="number" name="sms_marketing_per_mobile_day" min="0" max="100000" value="{{ settings.sms_marketing_per_mobile_day }}" required></label>
+    <label>账号每日上限<input type="number" name="sms_marketing_per_owner_day" min="0" max="1000000" value="{{ settings.sms_marketing_per_owner_day }}" required></label>
+    <label>相同内容去重分钟数<input type="number" name="sms_marketing_duplicate_minutes" min="0" max="1440" value="{{ settings.sms_marketing_duplicate_minutes }}" required></label>
+    <label>单端口峰值阈值（条/分钟）<input type="number" name="sms_marketing_per_port_peak_threshold" min="0" max="1000000" value="{{ settings.sms_marketing_per_port_peak_threshold }}" required></label>
+    <label>强制收件人同意凭证<select name="sms_require_consent"><option value="1" {% if settings.sms_require_consent == '1' %}selected{% endif %}>是</option><option value="0" {% if settings.sms_require_consent != '1' %}selected{% endif %}>否（不建议）</option></select></label>
+    <label>发送记录留存天数<input type="number" name="sms_retention_days" min="1" max="3650" value="{{ settings.sms_retention_days }}" required></label>
+    <label class="wide">风险关键词（逗号分隔）<textarea name="sms_risk_keywords" maxlength="1000">{{ settings.sms_risk_keywords }}</textarea></label>
+    <div class="wide workflow-actions"><button type="submit">保存风控配置</button><a href="/workflow/gateway">短信发送通道</a></div>
+  </form>
+</section>
+{% endblock %}

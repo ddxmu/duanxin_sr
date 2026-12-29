@@ -1,0 +1,16 @@
+{% extends 'workflow_public_base.html' if new else 'base.html' %}
+{% block content %}
+<section class="workflow-panel">
+  <div class="workflow-head"><h1>{{ title }}</h1>{% if new %}<a href="/login">已有账号，登录</a>{% else %}<a href="/workflow/audit">查看审核记录</a>{% endif %}</div>
+  <p class="workflow-note">注册资料 → 后台审核 → 签名报备 → 模板报备 → 发送任务审核 → 自动发送。证明材料支持 PDF、JPG、PNG，单个文件最大 5 MB。</p>
+  {% if application %}<div class="workflow-preview">申请号：{{ application.application_no }}　　状态：<span class="workflow-state">{{ application.review_status }}</span><br>审核说明：{{ application.review_note or '暂无' }}{% if application.reviewer %}<br>审核人：{{ application.reviewer }}　{{ application.reviewed_at }}{% endif %}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="workflow-form" style="margin-top:20px">
+    <input type="hidden" name="csrf_token" value="{{ workflow_csrf }}">
+    {% if new %}<label>登录账号*<input name="username" minlength="3" maxlength="64" required autocomplete="username" value="{{ request.form.get('username','') }}"></label><label>登录密码*<input type="password" name="password" minlength="8" maxlength="128" required autocomplete="new-password"></label><label>再次输入密码*<input type="password" name="password_confirm" minlength="8" maxlength="128" required autocomplete="new-password"></label>{% endif %}
+    {% for key,label in [('company_name','企业名称'),('unified_code','统一社会信用代码'),('legal_name','法人姓名'),('legal_id','法人证件号'),('operator_name','经办人姓名'),('operator_mobile','经办人手机号'),('phone','联系电话')] %}<label>{{ label }}{% if key != 'phone' %}*{% endif %}<input name="{{ key }}" value="{{ payload.get(key,'')|mask_sensitive(key) }}" maxlength="{{ 255 if key == 'company_name' else 128 }}" {% if key != 'phone' %}required{% endif %}></label>{% endfor %}
+    {% for field,label in [('license','营业执照'),('legal_front','法人证件正面'),('legal_back','法人证件反面')] %}<label>{{ label }}*<input type="file" name="{{ field }}" accept=".pdf,.jpg,.jpeg,.png" {% if not payload.get(field+'_id') %}required{% endif %}>{% if payload.get(field+'_id') %}<a href="/workflow/attachments/{{ payload.get(field+'_id') }}">查看已提交材料（留空保留）</a>{% endif %}</label>{% endfor %}
+    <label class="wide">非应邀商业电子信息管控承诺书（营销短信必需）<input type="file" name="commitment" accept=".pdf,.jpg,.jpeg,.png">{% if payload.get('commitment_id') %}<a href="/workflow/attachments/{{ payload.get('commitment_id') }}">查看已提交承诺书（留空保留）</a>{% endif %}<small>营销短信审核前必须提交与实际企业、发送场景和收件人授权相符的承诺书。</small></label>
+    <div class="wide workflow-actions"><button type="submit">提交注册资料审核</button>{% if not new %}<span class="workflow-small">资料修改后重新审核；审核通过前不能提交签名、模板或发送任务。</span>{% endif %}</div>
+  </form>
+</section>
+{% endblock %}

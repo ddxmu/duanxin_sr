@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% macro table_block(data) -%}
+<div class="source-table-wrap"><table class="source-data-table"><thead><tr>{% for col in data.columns %}<th>{{ col.label }}</th>{% endfor %}</tr></thead><tbody>{% for row in data.rows %}<tr>{% for col in data.columns %}<td>{% set value = row[col.key] %}{% if col.key == 'status' %}<span class="source-status {{ 'success' if value in ['有效','已办结','已解除','正常','完成','approved'] else 'warning' if '超时' in value or '异常' in value else 'pending' }}">{{ value }}</span>{% elif col.key in ['action', 'check'] %}<button class="table-link" type="button">{{ value|mask_sensitive(col.key) }}</button>{% else %}{{ value|mask_sensitive(col.key) }}{% endif %}</td>{% endfor %}</tr>{% else %}<tr><td class="empty" colspan="{{ data.columns|length }}">暂无数据</td></tr>{% endfor %}</tbody></table></div>
+{%- endmacro %}
+{% macro tab_strip(data, extra_class='') -%}
+<div class="source-tab-strip source-ops-tabs {{ extra_class }}">{% for tab in data.tabs %}<a class="{% if loop.index0 == data.active_tab %}active{% endif %}" href="{{ data.tab_urls[loop.index0] }}">{{ tab }}</a>{% endfor %}</div>
+{%- endmacro %}
+{% macro ledger_fields(data, row=None) -%}
+  {% for col in data.record_columns or data.columns %}<label>{{ col.label }}<input name="ledger_{{ col.key }}" value="{{ row[col.key] if row else '' }}" required></label>{% endfor %}
+{%- endmacro %}
+{% block content %}
+<section class="source-operations-page">
+  {% if kind == 'risk' %}
+  {{ tab_strip(data) }}
+  {% if data.view == 'risk:0' %}
+  <article class="source-panel source-ops-panel"><header><div><h2>单号码发送频次限制</h2><p>对同一手机号按日 / 月 / 分钟设置发送上限，命中即拦截并写入拦截台账</p></div><span class="source-status success">已启用</span></header><div class="source-ops-table-wrap"><table class="source-data-table"><thead><tr><th>短信类型</th><th>日上限（条）</th><th>月上限（条）</th><th>分钟上限（条）</th><th>说明</th></tr></thead><tbody>{% for row in data.limits %}<tr><td>{{ row.name }}</td><td><input class="source-number" type="number" value="{{ row.day }}"></td><td><input class="source-number" type="number" value="{{ row.month }}"></td><td><input class="source-number" type="number" value="{{ row.minute }}"></td><td>{{ row.note }}</td></tr>{% endfor %}</tbody></table></div><footer class="source-ops-footer"><button class="source-primary-btn" type="button">保存配置</button><span>0 表示不限制；仅超级管理员可修改，保存后立即生效</span></footer></article>
+  <article class="source-panel source-ops-panel"><header><div><h2>租户发送限速</h2><p>限制单个租户每分钟的提交总量，防止批量任务打爆通道</p></div></header><div class="source-limit-row"><span>每租户每分钟上限</span><input class="source-number" type="number" value="{{ data.tenant_limit }}"><span>超限返回 RATE_LIMITED</span><button class="source-primary-btn" type="button">保存限速</button></div></article>
+  {% elif data.view == 'risk_night' %}
+  <article class="source-panel source-ops-panel"><header><div><h2>夜间禁发</h2><p>配置营销短信禁发时段，命中后直接拒绝并记录拦截台账</p></div><span class="source-status success">已启用</span></header><div class="source-limit-row"><span>处置策略</span><select class="source-select"><option>{{ data.night_policy }}</option></select></div><div class="source-ops-table-wrap"><table class="source-data-table"><thead><tr><th>短信类型</th><th>开始时间</th><th>结束时间</th><th>状态</th><th>操作</th></tr></thead><tbody>{% for row in data.night_periods %}<tr><td>{{ row.kind }}</td><td>{{ row.start }}</td><td>{{ row.end }}</td><td><span class="source-status success">{{ row.enabled }}</span></td><td><button class="table-link" type="button">编辑</button> <button class="table-link" type="button">删除</button></td></tr>{% endfor %}</tbody></table></div><footer class="source-ops-footer"><button class="source-primary-btn" type="button">＋ 添加禁发时段</button><span>配置保存后立即生效，并在风控日志中留痕</span></footer></article>
+  {% elif data.view == 'risk_breaker' %}
+  <article class="source-panel source-ops-panel"><header><div><h2>通道熔断</h2><p>按失败率和时间窗口自动暂停异常通道，恢复后保留健康事件记录</p></div><span class="source-status success">{{ data.breaker.auto_recover }}</span></header><div class="source-limit-row"><span>失败率阈值</span><input class="source-number" type="number" value="{{ data.breaker.failure_rate }}"><span>%　时间窗口</span><input class="source-number" type="number" value="{{ data.breaker.window }}"><span>分钟　冷却</span><input class="source-number" type="number" value="{{ data.breaker.cooldown }}"><span>分钟</span><button class="source-primary-btn" type="button">保存配置</button></div>{{ table_block(data) }}</article>
+  {% elif data.view == 'risk_routing' %}
+  <article class="source-panel source-ops-panel"><header><div><h2>通道路由</h2><p>主通道异常时按候选链自动切换，记录每次路由决策</p></div><span class="source-status success">已启用</span></header><div class="source-limit-row"><span>最大尝试次数</span><input class="source-number" type="number" value="{{ data.routing_attempts }}"><span>次</span><button class="source-primary-btn" type="button">保存路由策略</button></div>{{ table_block(data) }}</article>
+  {% else %}
+  <article class="source-panel source-ops-panel">{{ table_block(data) }}</article>
+  {% endif %}
+  {% elif kind == 'finance' %}
+  {{ table_block(data) }}
+  {% elif kind == 'content' %}
+  {{ tab_strip(data) }}<article class="source-panel source-ops-panel"><header><h2>{{ data.panel_title or '违禁词库' }}</h2><button class="source-primary-btn" type="button">＋ 新增违禁词</button></header>{{ table_block(data) }}<footer class="source-table-footer">共 {{ data.rows|length }} 条　每页 20 条　<span class="pager-current">1</span></footer></article>
+  {% elif kind == 'fuse' %}
+  {{ tab_strip(data) }}<article class="source-panel source-ops-panel"><div class="source-filter-bar"><label>事件状态<select><option>全部状态</option><option>已解除</option><option>待处理</option></select></label><button class="source-outline-btn" type="button">↻ 刷 新</button></div><p class="source-ops-hint">规则触发后自动暂停账号发送权限并锁定子端口，仅合规负责人可解除</p><h2 class="source-panel-title">{{ data.panel_title }}</h2>{{ table_block(data) }}<footer class="source-table-footer">共 {{ data.rows|length }} 条　每页 20 条　<span class="pager-current">1</span></footer></article>
+  {% elif kind == 'fraud' %}
+  <article class="source-panel source-fraud-panel">
+    <div class="source-fraud-kpis">{% for item in data.kpis %}<div><small>{{ item.label }}</small><strong>{{ item.value }}<span>{{ item.unit }}</span></strong></div>{% endfor %}</div>
+    {{ tab_strip(data, 'source-fraud-tabs') }}
+    <div class="source-fraud-toolbar"><button class="source-primary-btn" type="button">新增特征</button></div>
+    <div class="source-table-wrap"><table class="source-data-table source-fraud-table"><thead><tr>{% for col in data.columns %}<th>{{ col.label }}</th>{% endfor %}</tr></thead><tbody>{% for row in data.rows %}<tr>{% for col in data.columns %}{% set value = row[col.key] %}<td>{% if col.key == 'level' %}<span class="source-fraud-level {{ 'high' if '高危' in value else 'medium' }}">{{ value }}</span>{% elif col.key == 'status' %}<span class="source-status success">{{ value }}</span>{% elif col.key == 'action' %}<button class="table-link" type="button">{{ value|mask_sensitive(col.key) }}</button>{% else %}{{ value|mask_sensitive(col.key) }}{% endif %}</td>{% endfor %}</tr>{% else %}<tr><td class="empty" colspan="{{ data.columns|length }}">暂无数据</td></tr>{% endfor %}</tbody></table></div>
+    <footer class="source-table-footer source-fraud-footer"><span class="source-pager">{% if data.rows %}<span class="pager-disabled">‹</span><span class="pager-current">1</span><span class="pager-disabled">›</span>{% else %}暂无记录{% endif %}</span></footer>
+  </article>
+  {% elif kind == 'qual' %}
+  {{ tab_strip(data) }}
+  {% if data.active_tab == 0 %}
+  <article class="source-panel source-ops-panel"><div class="source-filter-bar"><label>企业/证照/编号<input placeholder="请输入关键词"></label><label>效期状态<select><option>全部</option><option>有效</option><option>即将到期</option></select></label><button class="source-primary-btn" type="button">⌕ 查询</button><button class="source-outline-btn" type="button">重跑到期扫描</button><button class="source-outline-btn" type="button">导出台账 CSV</button></div><h2 class="source-panel-title">{{ data.panel_title }}</h2>{{ table_block(data) }}<footer class="source-table-footer"><span>共 {{ data.rows|length }} 条　每页 20 条</span><button class="table-link" type="button" disabled>‹</button><span class="pager-current">1</span><button class="table-link" type="button" disabled>›</button></footer></article>
+  {% elif data.active_tab == 1 %}
+  <article class="source-panel source-ops-panel"><p class="source-info-banner">ⓘ {{ data.notice }}</p><h2 class="source-panel-title">{{ data.panel_title }}</h2>{{ table_block(data) }}</article>
+  {% elif data.active_tab == 2 %}
+  <article class="source-panel source-ops-panel"><header><h2>{{ data.panel_title }}</h2><div class="source-heading-actions">{% for action in data.plan_actions %}<button class="source-primary-btn" type="button">{{ action }}</button>{% endfor %}</div></header>{{ table_block(data) }}</article>
+  {% else %}
+  <article class="source-panel source-ops-panel"><p class="source-info-banner">ⓘ {{ data.notice }}</p><h2 class="source-panel-title">{{ data.panel_title }}</h2>{{ table_block(data) }}<footer class="source-table-footer"><span>共 {{ data.rows|length }} 条　每页 20 条</span><button class="table-link" type="button" disabled>‹</button><span class="pager-current">1</span><button class="table-link" type="button">›</button></footer></article>
+  {% endif %}
+  {% elif kind == 'unsubscribe' %}
+  {{ tab_strip(data) }}<article class="source-panel source-ops-panel"><h2 class="source-panel-title">{{ data.panel_title }}</h2>{{ table_block(data) }}<footer class="source-table-footer">共 {{ data.rows|length }} 条　每页 20 条　<span class="pager-current">1</span><span class="source-page-size">20 条/页</span></footer></article>
+  {% elif kind == 'reports' %}
+  <article class="source-panel source-ops-panel"><header><h2>报表中心（监管一键导出）</h2></header><div class="source-export-grid">{% for item in data.export_cards %}<article><strong>{{ item.label }}</strong><span>{{ item.note }}</span><select><option>近 30 天</option><option>近 7 天</option></select><button class="source-primary-btn" type="button">导 出</button></article>{% endfor %}</div></article><article class="source-panel source-ops-panel"><header><h2>导出记录</h2></header>{{ table_block(data) }}<footer class="source-table-footer">共 {{ data.rows|length }} 条　每页 20 条　<span class="pager-current">1</span></footer></article>
+  {% elif kind == 'ledgers' %}
+  <div class="source-mini-kpis">{% for item in data.kpis %}<article><small>{{ item.label }}</small><strong>{{ item.value }}</strong><span>{{ item.unit }}</span></article>{% endfor %}</div>
+  {{ tab_strip(data, 'source-ledger-tabs') }}
+  <article class="source-panel source-ops-panel source-ledger-panel">
+    <form class="source-filter-bar source-ledger-toolbar" method="get">
+      <input type="hidden" name="tab" value="{{ data.active_tab }}">
+      <label>关键词筛选<input name="q" value="{{ request.args.get('q', '') }}" placeholder="关键词筛选"></label>
+      <label>开始日期<input name="start" value="{{ request.args.get('start', '') }}" type="date"></label>
+      <label>结束日期<input name="end" value="{{ request.args.get('end', '') }}" type="date"></label>
+      <button class="source-primary-btn" type="submit">筛 选</button>
+      <a class="source-outline-btn" href="{{ data.tab_urls[data.active_tab] }}">重 置</a>
+      <div class="source-ledger-toolbar-actions">
+        <button class="source-outline-btn" type="button">导出当前台账</button>
+        <button class="source-primary-btn" type="button" onclick="document.getElementById('ledger-add').showModal()">＋ 添加</button>
+      </div>
+    </form>
+    <h2 class="source-panel-title">{{ data.panel_title }}</h2>
+    <div class="source-table-wrap">
+      <table class="source-data-table source-ledger-table">
+        <thead><tr>{% for col in data.record_columns or data.columns %}<th>{{ col.label }}</th>{% endfor %}<th>操作</th></tr></thead>
+        <tbody>
+          {% for row in data.rows %}
+          <tr>
+            {% for col in data.record_columns or data.columns %}<td>{% set value = row[col.key] %}{% if col.key == 'status' %}<span class="source-status {{ 'success' if value in ['有效','已办结','已解除','正常','完成','approved','active'] else 'warning' if '超时' in value or '异常' in value else 'pending' }}">{{ value }}</span>{% else %}{{ value|mask_sensitive(col.key) }}{% endif %}</td>{% endfor %}
+            <td>
+              <div class="source-row-actions source-ledger-actions">
+                <details class="source-edit-details"><summary>修改</summary><form method="post" class="source-ledger-edit-form"><input type="hidden" name="tab" value="{{ data.active_tab }}"><input type="hidden" name="record_id" value="{{ row._record_id }}"><input type="hidden" name="action" value="edit">{{ ledger_fields(data, row) }}<button class="source-primary-btn" type="submit">保存修改</button></form></details>
+                <form method="post" onsubmit="return confirm('确定删除这条台账记录吗？')"><input type="hidden" name="tab" value="{{ data.active_tab }}"><input type="hidden" name="record_id" value="{{ row._record_id }}"><button class="table-link danger-link" name="action" value="delete">删除</button></form>
+              </div>
+            </td>
+          </tr>
+          {% else %}<tr><td class="empty" colspan="{{ (data.record_columns or data.columns)|length + 1 }}">暂无数据，可点击“＋ 添加”新建</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="source-table-footer"><span>共 {{ data.rows|length }} 条　每页 20 条</span><span class="source-page-size">20 条/页</span><span class="pager-current">1</span></footer>
+  </article>
+  <dialog id="ledger-add" class="source-dialog source-ledger-dialog"><form method="post"><h2>添加{{ data.panel_title }}</h2><p class="source-dialog-hint">新增内容会保存到当前台账分类，并记录管理员操作日志。</p><input type="hidden" name="tab" value="{{ data.active_tab }}"><input type="hidden" name="action" value="add">{{ ledger_fields(data) }}<div class="source-form-actions"><button class="source-primary-btn" type="submit">保存</button><button class="source-outline-btn" type="button" onclick="this.closest('dialog').close()">取消</button></div></form></dialog>
+  {% elif kind == 'compliance_report' %}
+  {{ tab_strip(data) }}<article class="source-panel source-ops-panel"><header><h2>{{ data.panel_title or '合规日报（近30天）' }}</h2><div class="source-heading-actions"><form method="post" class="source-inline-action"><input type="hidden" name="action" value="generate_yesterday_report"><button class="source-outline-btn" type="submit">生成昨日日报</button></form><a class="source-primary-btn" href="/screen" target="_blank" rel="noopener">打开合规数据大屏</a></div></header>{{ table_block(data) }}<footer class="source-table-footer">共 {{ data.rows|length }} 条　每页 20 条　<span class="pager-current">1</span></footer></article>
+  {% elif kind == 'compliance' %}
+  {{ tab_strip(data) }}<article class="source-panel source-ops-panel"><header><h2>{{ data.panel_title or '子端口台账（794·基础端口信息板块）' }}</h2><a class="source-primary-btn" href="{{ request.path }}?view=compliance&tab={{ data.active_tab }}&export=csv">导出标准化台账 CSV</a></header>{{ table_block(data) }}<footer class="source-table-footer source-compliance-footer"><span>共 {{ data.rows|length }} 条　每页 20 条</span><span class="pager-disabled" aria-hidden="true">‹</span><span class="pager-current">1</span><span class="pager-disabled" aria-hidden="true">›</span></footer></article>
+  {% elif kind == 'complaints' %}
+  <div class="source-complaint-kpis">
+    <article><small>全部工单</small><strong>{{ data.total }}</strong><span>共享用户端投诉台账</span></article>
+    <article><small>待处理</small><strong>{{ data.counts['新建'] + data.counts['已分派'] }}</strong><span>新建 / 已分派</span></article>
+    <article><small>处理中</small><strong>{{ data.counts['处理中'] }}</strong><span>已进入处理流程</span></article>
+    <article><small>超时工单</small><strong class="warning-number">{{ data.counts.overdue }}</strong><span>需要及时升级</span></article>
+  </div>
+  <article class="source-panel source-ops-panel source-complaints-panel">
+    <div class="source-filter-bar source-complaint-toolbar">
+      <form method="get" class="source-complaint-filter-form">
+      <label>状态<select name="status"><option value="">全部</option>{% for value in ['新建','已分派','处理中','已办结','已关闭'] %}<option value="{{ value }}" {% if data.filters.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+      <label>来源<select name="source"><option value="">全部</option>{% for value in ['用户提交','来电','邮件','12321转办','后台录入'] %}<option value="{{ value }}" {% if data.filters.source == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+      <label>SLA状态<select name="sla"><option value="">全部</option><option value="正常" {% if data.filters.sla == '正常' %}selected{% endif %}>正常</option><option value="已超时" {% if data.filters.sla == '已超时' %}selected{% endif %}>已超时</option></select></label>
+      <label>手机号<input name="mobile" value="{{ data.filters.mobile }}" placeholder="手机号"></label>
+      <label class="source-complaint-keyword">关键词<input name="q" value="{{ data.filters.q }}" placeholder="工单号、租户、主题或内容"></label>
+      <button class="source-primary-btn" type="submit">⌕ 查询</button>
+      </form>
+      <a class="source-outline-btn" href="{{ request.path }}">重 置</a>
+      <button class="source-primary-btn" type="button" onclick="document.getElementById('complaint-add').showModal()">＋ 新建工单</button>
+      <button class="source-outline-btn" type="button" onclick="document.getElementById('complaint-rules').showModal()">◷ SLA 规则</button>
+      <form method="post" class="source-inline-action"><input type="hidden" name="action" value="complaints_sla_scan">{% for key in ['status','source','sla','mobile','q','page'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<button class="source-outline-btn" type="submit">超时升级扫描</button></form>
+      <form method="post" class="source-inline-action"><input type="hidden" name="action" value="complaints_collect_materials">{% for key in ['status','source','sla','mobile','q'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<button class="source-outline-btn" type="submit">监管材料归集</button></form>
+    </div>
+    <div class="source-complaint-notice">投诉工单与 8351 用户端共用同一台账。管理员的分派、处理和办结状态会即时回写到用户端，所有操作都会写入操作日志。</div>
+    <div class="source-table-wrap"><table class="source-data-table source-complaint-table"><thead><tr>{% for col in data.columns %}<th>{{ col.label }}</th>{% endfor %}<th>操作</th></tr></thead><tbody>
+      {% for row in data.rows %}
+      <tr>
+        <td>{{ row.ticket_no }}</td><td>{{ row.source }}</td><td>{{ row.complaint_type }}</td><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.tenant }}</td>
+        <td><span class="source-status {{ 'success' if row.status in ['已办结','已关闭'] else 'warning' if row.status == '处理中' else 'pending' }}">{{ row.status }}</span></td>
+        <td>{{ row.assignee or '—' }}</td><td><span class="source-status {{ 'warning' if '超时' in row.sla_status else 'success' }}">{{ row.sla_status or '正常' }}</span></td><td>{{ row.created_at }}</td>
+        <td><div class="source-row-actions source-complaint-actions">
+          <details class="source-complaint-detail"><summary class="table-link">详情</summary><div class="source-complaint-popover"><strong>{{ row.subject }}</strong><p>{{ row.content|mask_sensitive }}</p><dl><dt>来源</dt><dd>{{ row.source }}</dd><dt>关联租户</dt><dd>{{ row.tenant }}</dd><dt>当前状态</dt><dd>{{ row.status }}</dd></dl></div></details>
+          <details class="source-edit-details"><summary class="table-link">分派</summary><form method="post" class="source-complaint-assign-form"><input type="hidden" name="action" value="complaint_assign"><input type="hidden" name="record_id" value="{{ row.id }}">{% for key in ['status','source','sla','mobile','q','page'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<label>处理人<select name="assignee" required><option value="">请选择</option>{% for account in data.assignee_options %}<option value="{{ account.username }}" {% if row.assignee == account.username %}selected{% endif %}>{{ account.label }}（{{ account.username }}）</option>{% endfor %}</select></label><button class="source-primary-btn" type="submit">保存分派</button></form></details>
+          {% if row.status not in ['已办结','已关闭'] %}<form method="post"><input type="hidden" name="action" value="complaint_status"><input type="hidden" name="status_value" value="处理中"><input type="hidden" name="record_id" value="{{ row.id }}">{% for key in ['status','source','sla','mobile','q','page'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<button class="table-link" type="submit">开始处理</button></form>{% endif %}
+          {% if row.status == '处理中' or row.status == '已分派' %}<form method="post"><input type="hidden" name="action" value="complaint_status"><input type="hidden" name="status_value" value="已办结"><input type="hidden" name="record_id" value="{{ row.id }}">{% for key in ['status','source','sla','mobile','q','page'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<button class="table-link" type="submit">办结</button></form>{% endif %}
+          {% if row.status == '已办结' %}<form method="post"><input type="hidden" name="action" value="complaint_status"><input type="hidden" name="status_value" value="已关闭"><input type="hidden" name="record_id" value="{{ row.id }}">{% for key in ['status','source','sla','mobile','q','page'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<button class="table-link" type="submit">关闭</button></form>{% endif %}
+        </div></td>
+      </tr>
+      {% else %}<tr><td class="empty" colspan="11">暂无投诉工单；8351 用户端提交后会在这里显示</td></tr>{% endfor %}
+    </tbody></table></div>
+    <footer class="source-table-footer"><span>共 {{ data.total }} 条　每页 {{ data.per_page }} 条</span><span class="source-pager">{% if data.current_page > 1 %}<a class="table-link" href="{{ data.page_urls[data.current_page - 1] }}">‹</a>{% else %}<span class="pager-disabled">‹</span>{% endif %}<span class="pager-current">{{ data.current_page }}</span>{% if data.current_page < data.pages %}<a class="table-link" href="{{ data.page_urls[data.current_page + 1] }}">›</a>{% else %}<span class="pager-disabled">›</span>{% endif %}</span></footer>
+  </article>
+  <dialog id="complaint-add" class="source-dialog source-complaint-dialog"><form method="post"><h2>新建投诉工单</h2><p class="source-dialog-hint">管理员录入的工单同样会同步到关联用户的 8351 投诉管理。</p><input type="hidden" name="action" value="complaint_add">{% for key in ['status','source','sla','mobile','q','page'] %}<input type="hidden" name="{{ key }}" value="{{ data.filters[key] }}">{% endfor %}<label>关联用户<select name="owner_id" required><option value="">请选择用户账号</option>{% for account in data.account_options %}<option value="{{ account.id }}">{{ account.label }}（{{ account.username }}）</option>{% endfor %}</select></label><label>投诉主题<input name="subject" required placeholder="例如：内容违规、错误发送"></label><label>投诉号码<input name="mobile" placeholder="手机号"></label><label>来源<select name="source"><option>后台录入</option><option>来电</option><option>邮件</option><option>12321转办</option></select></label><label>问题描述<textarea name="content" required placeholder="请输入问题描述"></textarea></label><div class="source-form-actions"><button class="source-primary-btn" type="submit">保存工单</button><button class="source-outline-btn" type="button" onclick="this.closest('dialog').close()">取消</button></div></form></dialog>
+  <dialog id="complaint-rules" class="source-dialog source-complaint-rules-dialog"><form method="dialog"><h2>SLA 处理规则</h2><p class="source-dialog-hint">投诉提交后立即留痕，24 小时内响应；超时工单由扫描任务标记并进入升级队列。</p><ul class="source-complaint-rules"><li>新建：等待管理员分派</li><li>已分派 / 处理中：展示处理人和当前 SLA</li><li>已办结：处理结果已回写用户端</li><li>已关闭：保留完整历史记录，不删除原始投诉</li></ul><div class="source-form-actions"><button class="source-outline-btn" type="submit">知道了</button></div></form></dialog>
+  {% else %}
+  <article class="source-panel source-ops-panel">{{ table_block(data) }}</article>
+  {% endif %}
+</section>
+{% endblock %}

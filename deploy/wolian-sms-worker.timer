@@ -1,0 +1,11 @@
+[Unit]
+Description=Dispatch approved Wolian SMS tasks automatically
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=15s
+AccuracySec=1s
+Unit=wolian-sms-worker.service
+
+[Install]
+WantedBy=timers.target

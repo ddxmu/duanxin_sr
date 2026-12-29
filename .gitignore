@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.sqlite*
+*.db*
+*.log
+*.cnf
+*.env
+.env.*
+._*
+.DS_Store
+uploads/
+snapshot_source.py
+design-qa.md
+deploy/release-sms-workflow.sh
+import_app_data.sh
+export_local_app_data.py

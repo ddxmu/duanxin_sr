@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-section contacts-page">
+  <div class="user-toolbar">
+    <h1>通讯录</h1>
+    <form method="get" class="contacts-filter" role="search">
+      <input name="q" value="{{ request.args.get('q','') }}" placeholder="姓名/手机号" aria-label="姓名或手机号">
+      <input name="group" value="{{ request.args.get('group','') }}" placeholder="分组" aria-label="分组">
+      <button type="submit" class="contacts-primary-button">查询</button>
+      <button type="button" class="btn contacts-add-button" data-open-contact-modal>新增联系人</button>
+    </form>
+  </div>
+
+  <div class="contacts-table-wrap">
+    <table class="contacts-table">
+      <thead>
+        <tr><th>姓名</th><th>手机号</th><th>分组</th><th>备注</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.display_name }}</td>
+          <td>{{ row.mobile|mask_mobile }}</td>
+          <td>{{ row.group_name }}</td>
+          <td>{{ row.note or '-' }}</td>
+          <td class="contacts-actions-cell">
+            <div class="contact-actions">
+              <details class="contact-edit-details">
+                <summary class="link-button">编辑</summary>
+                <form method="post" class="inline-edit contact-edit-form">
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="record_id" value="{{ row.id }}">
+                  <label>姓名<input name="name" value="{{ row.name }}" required></label>
+                  <label>手机号<input name="mobile" value="{{ row.mobile }}" required></label>
+                  <label>分组<input name="group_name" value="{{ row.group_name }}"></label>
+                  <label>备注<input name="note" value="{{ row.note or '' }}"></label>
+                  <button class="contact-save-button" type="submit">保存修改</button>
+                </form>
+              </details>
+              <form method="post" class="contact-delete-form" onsubmit="return confirm('确定删除此联系人吗？')">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="record_id" value="{{ row.id }}">
+                <button class="link-button danger" type="submit">删除</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">暂无联系人</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="contacts-table-footer">
+    <span>共 {{ total }} 条　每页 {{ per_page }} 条</span>
+    <nav class="contacts-pager" aria-label="通讯录分页">
+      {% if current_page > 1 %}<a href="{{ request.path }}?page={{ current_page - 1 }}&q={{ request.args.get('q','')|urlencode }}&group={{ request.args.get('group','')|urlencode }}" aria-label="上一页">‹</a>{% else %}<span class="disabled" aria-hidden="true">‹</span>{% endif %}
+      {% for page_number in range(1, pages + 1) %}<a class="{% if page_number == current_page %}active{% endif %}" href="{{ request.path }}?page={{ page_number }}&q={{ request.args.get('q','')|urlencode }}&group={{ request.args.get('group','')|urlencode }}">{{ page_number }}</a>{% endfor %}
+      {% if current_page < pages %}<a href="{{ request.path }}?page={{ current_page + 1 }}&q={{ request.args.get('q','')|urlencode }}&group={{ request.args.get('group','')|urlencode }}" aria-label="下一页">›</a>{% else %}<span class="disabled" aria-hidden="true">›</span>{% endif %}
+    </nav>
+  </footer>
+</section>
+
+<div class="contact-modal" id="new-contact-modal" hidden>
+  <div class="contact-modal-backdrop" data-close-contact-modal></div>
+  <section class="contact-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="new-contact-title">
+    <header class="contact-modal-header">
+      <h2 id="new-contact-title">新增联系人</h2>
+      <button type="button" class="contact-modal-close" data-close-contact-modal aria-label="关闭">×</button>
+    </header>
+    <form method="post" class="contact-modal-form">
+      <input type="hidden" name="action" value="add">
+      <label><span><i>*</i> 姓名</span><input name="name" required></label>
+      <label><span><i>*</i> 手机号</span><input name="mobile" required></label>
+      <label><span>分组</span><input name="group_name" value="客户通讯录"></label>
+      <label><span>备注</span><input name="note" placeholder="可选"></label>
+      <div class="contact-modal-actions">
+        <button type="button" class="contact-modal-cancel" data-close-contact-modal>取 消</button>
+        <button type="submit" class="contact-modal-submit">确 定</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+  (() => {
+    const modal = document.getElementById('new-contact-modal');
+    const open = document.querySelector('[data-open-contact-modal]');
+    if (!modal || !open) return;
+    const setOpen = (value) => {
+      modal.hidden = !value;
+      document.body.classList.toggle('contact-modal-open', value);
+      if (value) modal.querySelector('input[name="name"]')?.focus();
+    };
+    open.addEventListener('click', () => setOpen(true));
+    modal.querySelectorAll('[data-close-contact-modal]').forEach((element) => element.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) setOpen(false); });
+  })();
+</script>
+{% endblock %}

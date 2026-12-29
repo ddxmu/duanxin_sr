@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .sp-catalog{max-width:1500px;margin:22px auto;padding:0 24px 36px}
+  .sp-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:18px}
+  .sp-head h1{margin:0 0 8px;font-size:28px;color:#24344d}.sp-head p{margin:0;color:#718099}
+  .sp-actions{display:flex;gap:10px;flex-wrap:wrap}.sp-btn{border:1px solid #d7e2ef;background:#fff;color:#276cd5;border-radius:8px;padding:10px 16px;font-size:14px;cursor:pointer;text-decoration:none}.sp-btn.primary{border-color:#2f7cf6;background:#2f7cf6;color:#fff}.sp-btn.danger{color:#c44343;border-color:#efcaca;background:#fff}.sp-actions .sp-btn,.sp-filters .sp-btn.primary,.sp-form-actions .sp-btn.primary{color:#fff !important;background:#3478df !important;border-color:#3478df !important;box-shadow:0 3px 10px rgba(52,120,223,.18)}.sp-actions .sp-btn:hover,.sp-filters .sp-btn.primary:hover,.sp-form-actions .sp-btn.primary:hover{background:#246bd9 !important;border-color:#246bd9 !important}.sp-panel{background:#fff;border:1px solid #e0e8f0;border-radius:12px;box-shadow:0 8px 24px rgba(31,55,86,.06);margin-bottom:18px}.sp-filters{display:flex;align-items:end;gap:12px;padding:16px;flex-wrap:wrap}.sp-filters label,.sp-form label{display:grid;gap:6px;color:#61728a;font-size:13px}.sp-filters input,.sp-filters select,.sp-form input,.sp-form select,.sp-form textarea{border:1px solid #d6e0eb;border-radius:7px;padding:9px 10px;background:#fff;color:#25354b;min-width:190px;box-sizing:border-box}.sp-form textarea{min-height:76px;resize:vertical}.sp-table-wrap{overflow:auto}.sp-table{width:100%;border-collapse:collapse;min-width:980px}.sp-table th,.sp-table td{border-top:1px solid #edf1f5;padding:12px 13px;text-align:left;vertical-align:top;font-size:13px;color:#4c5d73;white-space:nowrap}.sp-table th{background:#f7f9fc;color:#61728a;font-weight:600}.sp-table td.wrap{white-space:normal;min-width:180px}.sp-status{display:inline-flex;padding:4px 9px;border-radius:999px;background:#eef5ff;color:#2875da}.sp-status.good{background:#ebfaf3;color:#13834f}.sp-status.bad{background:#fff0f0;color:#c33c3c}.sp-status.warn{background:#fff7e5;color:#a86c03}.sp-row-actions{display:flex;gap:8px;align-items:center}.sp-link{border:0;background:none;color:#286fd3;padding:0;cursor:pointer}.sp-link.danger{color:#c33c3c}.sp-dialog{border:0;border-radius:12px;padding:0;width:min(900px,94vw);box-shadow:0 18px 60px rgba(19,38,65,.25)}.sp-dialog::backdrop{background:rgba(12,28,49,.45)}.sp-form{padding:24px}.sp-form h2{margin:0 0 8px;color:#24344d}.sp-form p{color:#74829a;margin:0 0 18px}.sp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.sp-fields .full{grid-column:1/-1}.sp-form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}.sp-empty{text-align:center;color:#8a98aa;padding:48px!important}.sp-foot{padding:14px 16px;color:#718099;display:flex;justify-content:space-between;align-items:center}.sp-page a{display:inline-block;margin-left:6px;padding:4px 9px;border-radius:6px;color:#286fd3;text-decoration:none}.sp-page a.active{background:#2f7cf6;color:#fff}.sp-note{margin:0 16px 14px;padding:11px 13px;border-radius:8px;background:#f4f8fd;color:#63748b;font-size:13px}
+  @media(max-width:760px){.sp-catalog{padding:0 12px 24px}.sp-head{display:block}.sp-actions{margin-top:12px}.sp-fields{grid-template-columns:1fr}.sp-filters{align-items:stretch}.sp-filters label{width:100%}.sp-filters input,.sp-filters select{width:100%}}
+  /* 操作列使用实心按钮时，文字统一保持高对比白色。 */
+  body.admin .sp-row-actions .sp-link{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:5px 10px;border:1px solid #3478df;border-radius:6px;color:#fff!important;background:#3478df!important;box-shadow:0 3px 10px rgba(52,120,223,.18)}
+  body.admin .sp-row-actions .sp-link:hover{color:#fff!important;background:#246bd9!important;border-color:#246bd9!important}
+  body.admin .sp-row-actions .sp-link.danger{color:#fff!important;background:#e26b65!important;border-color:#e26b65!important;box-shadow:0 3px 10px rgba(226,107,101,.16)}
+  body.admin .sp-row-actions .sp-link.danger:hover{color:#fff!important;background:#c95852!important;border-color:#c95852!important}
+</style>
+<style>
+  /* Each SP module gets its own accent, icon treatment, and surface tint. */
+  .sp-catalog{--sp-accent:#2563eb;--sp-accent-strong:#1d4ed8;--sp-tint:#eef5ff;--sp-soft:#f7faff}
+  .sp-theme-access,.sp-theme-account{--sp-accent:#2563eb;--sp-accent-strong:#1d4ed8;--sp-tint:#eef5ff;--sp-soft:#f7faff}
+  .sp-theme-audit,.sp-theme-roles{--sp-accent:#4f46e5;--sp-accent-strong:#3730a3;--sp-tint:#f0efff;--sp-soft:#fafaff}
+  .sp-theme-identity,.sp-theme-upstream{--sp-accent:#0891b2;--sp-accent-strong:#0e7490;--sp-tint:#e8faff;--sp-soft:#f7fdff}
+  .sp-theme-inspection{--sp-accent:#7c3aed;--sp-accent-strong:#6d28d9;--sp-tint:#f4efff;--sp-soft:#fbf9ff}
+  .sp-theme-resources{--sp-accent:#9333ea;--sp-accent-strong:#7e22ce;--sp-tint:#f7edff;--sp-soft:#fcf9ff}
+  .sp-theme-content{--sp-accent:#ea7a22;--sp-accent-strong:#c4550b;--sp-tint:#fff3e8;--sp-soft:#fffaf6}
+  .sp-theme-consent{--sp-accent:#0f9f8e;--sp-accent-strong:#087f72;--sp-tint:#e7fbf7;--sp-soft:#f7fffd}
+  .sp-theme-risk,.sp-theme-disposal{--sp-accent:#e04f5f;--sp-accent-strong:#c6283d;--sp-tint:#fff0f2;--sp-soft:#fffafa}
+  .sp-theme-dispatch{--sp-accent:#0ea5e9;--sp-accent-strong:#0284c7;--sp-tint:#e8f7ff;--sp-soft:#f8fdff}
+  .sp-theme-logs,.sp-theme-channels{--sp-accent:#0f766e;--sp-accent-strong:#115e59;--sp-tint:#e8faf7;--sp-soft:#f7fffd}
+  .sp-theme-complaints{--sp-accent:#d97706;--sp-accent-strong:#b45309;--sp-tint:#fff6e5;--sp-soft:#fffdf8}
+  .sp-theme-regulatory{--sp-accent:#8b5cf6;--sp-accent-strong:#6d28d9;--sp-tint:#f4efff;--sp-soft:#fbf9ff}
+  .sp-theme-welfare{--sp-accent:#db2777;--sp-accent-strong:#be185d;--sp-tint:#fff0f7;--sp-soft:#fffafd}
+  .sp-theme-config,.sp-theme-audit-log,.sp-theme-dictionary,.sp-theme-billing{--sp-accent:#64748b;--sp-accent-strong:#475569;--sp-tint:#f1f5f9;--sp-soft:#fbfcfe}
+  .sp-theme-api{--sp-accent:#0284c7;--sp-accent-strong:#0369a1;--sp-tint:#eaf7ff;--sp-soft:#f8fdff}
+  /* SP 标准模块统一使用基础配置中的主题色；不同模块仍保留图标和信息层级差异。 */
+  .sp-catalog[class*="sp-theme-"]{--sp-accent:var(--wl-accent,var(--user-accent,#3d7cf3));--sp-accent-strong:color-mix(in srgb,var(--sp-accent) 82%,#12385f);--sp-tint:var(--wl-accent-soft,var(--user-accent-soft,#eef4ff));--sp-soft:#f7faff}
+  .sp-head{position:relative;overflow:hidden;padding:22px 24px 20px;border:1px solid #e0e8f0;border-top:4px solid var(--sp-accent);border-radius:14px;background:linear-gradient(135deg,#fff 0%,var(--sp-soft) 100%);box-shadow:0 10px 28px rgba(31,55,86,.06)}
+  .sp-head::after{position:absolute;right:-55px;bottom:-75px;width:220px;height:220px;border:32px solid var(--sp-tint);border-radius:50%;content:"";opacity:.9}
+  .sp-head-main{position:relative;z-index:1;min-width:0}.sp-title-row{display:flex;align-items:center;gap:13px}.sp-title-icon{display:inline-grid;width:46px;height:46px;flex:0 0 46px;place-items:center;border:1px solid var(--sp-tint);border-radius:14px;color:var(--sp-accent);background:var(--sp-tint);font-size:23px}.sp-kicker{display:block;margin-bottom:3px;color:var(--sp-accent-strong);font-size:12px;font-weight:700;letter-spacing:.08em}.sp-head h1{margin:0 0 7px;font-size:27px;color:#24344d}.sp-head p{max-width:850px;margin:14px 0 12px;color:#718099;line-height:1.7}.sp-head-meta{display:flex;flex-wrap:wrap;gap:8px}.sp-head-meta span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--sp-tint);border-radius:999px;color:var(--sp-accent-strong);background:rgba(255,255,255,.75);font-size:12px}.sp-head-meta i{font-size:13px}.sp-actions{position:relative;z-index:2;margin-top:3px}.sp-actions .sp-btn{background:var(--sp-accent)!important;border-color:var(--sp-accent)!important;box-shadow:0 5px 14px rgba(37,99,235,.2);box-shadow:0 5px 14px color-mix(in srgb,var(--sp-accent) 24%,transparent)}.sp-actions .sp-btn:hover{background:var(--sp-accent-strong)!important;border-color:var(--sp-accent-strong)!important}.sp-panel{border-top:3px solid var(--sp-tint)}.sp-filters{background:linear-gradient(180deg,var(--sp-soft),#fff)}.sp-filters .sp-btn.primary{background:var(--sp-accent)!important;border-color:var(--sp-accent)!important}.sp-filters .sp-btn.primary:hover{background:var(--sp-accent-strong)!important;border-color:var(--sp-accent-strong)!important}.sp-note{border-left:3px solid var(--sp-accent);background:var(--sp-soft)}.sp-table th{color:var(--sp-accent-strong)!important;background:var(--sp-tint)!important}.sp-table tbody tr:hover td{background:var(--sp-soft)}.sp-status{color:var(--sp-accent-strong);background:var(--sp-tint)}.sp-page a.active{background:var(--sp-accent)}.sp-dialog{border-top:4px solid var(--sp-accent)}.sp-form h2{color:var(--sp-accent-strong)}
+  @media(max-width:760px){.sp-head{padding:18px}.sp-head h1{font-size:23px}.sp-head::after{right:-95px}.sp-actions{margin-top:16px}.sp-title-icon{width:40px;height:40px;flex-basis:40px;font-size:20px}}
+</style>
+<style>
+  /* Layout pass: keep the action area, filters, tables, and dialogs readable at every width. */
+  .sp-catalog{width:100%;max-width:1680px;box-sizing:border-box;margin:0 auto;padding:24px 28px 44px}
+  .sp-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,460px);align-items:center;gap:28px;min-height:172px;margin-bottom:18px}
+  .sp-head-main{min-width:0}
+  .sp-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;max-width:460px;margin-top:0}
+  .sp-actions form{margin:0}
+  .sp-actions .sp-btn{min-width:116px;min-height:42px;padding:10px 16px;white-space:nowrap}
+  .sp-panel{margin-top:18px;overflow:hidden}
+  .sp-filters{display:grid;grid-template-columns:minmax(260px,1fr) minmax(180px,230px) auto auto;align-items:end;gap:14px;padding:20px 24px}
+  .sp-filters label{min-width:0}
+  .sp-filters input,.sp-filters select{width:100%;min-width:0;height:42px}
+  .sp-filters .sp-btn{min-width:86px;min-height:42px}
+  .sp-note{margin:0 24px 18px;padding:13px 16px}
+  .sp-table-wrap{overflow-x:auto}
+  .sp-table{width:100%;min-width:1120px;table-layout:auto}
+  .sp-table th,.sp-table td{padding:14px 16px}
+  .sp-table th{height:50px;white-space:nowrap}
+  .sp-table td.wrap{max-width:340px;white-space:normal;line-height:1.65}
+  .sp-table tbody tr{min-height:58px}
+  .sp-empty{height:190px!important;vertical-align:middle}
+  /* 空表保持布局，但不再显示“暂无记录/新增第一条数据”的引导提示。 */
+  .sp-empty{font-size:0!important;color:transparent!important}
+  .sp-foot{min-height:58px;padding:0 24px}
+  .sp-dialog{max-width:min(980px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto}
+  .sp-form{padding:28px}
+  .sp-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  /* Cancel stays neutral instead of inheriting the global blue button skin. */
+  body.admin .sp-form-actions button.sp-btn:not(.primary){color:#526176!important;background:#fff!important;border-color:#cfdbe8!important;box-shadow:0 2px 8px rgba(42,77,122,.08)!important}
+  body.admin .sp-form-actions button.sp-btn:not(.primary):hover{color:#3d5068!important;background:#f5f8fc!important;border-color:#b8c9dc!important}
+  .sp-form-actions{position:sticky;bottom:0;padding-top:16px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 30%)}
+  .sp-filters .sp-btn.primary{color:#fff!important;background:#1677d2!important;border-color:#1677d2!important;box-shadow:0 4px 10px rgba(22,119,210,.2)}
+  .sp-page a.active{color:#fff!important}
+  .sp-filters .sp-btn:not(.primary){color:#1677d2!important;background:#f3f7fc!important;border-color:#dbe8f6!important}
+  .sp-filters input:focus,.sp-filters select:focus{border-color:#1677d2;outline:3px solid rgba(22,119,210,.12)}
+  .sp-regulatory-filters{grid-template-columns:repeat(4,minmax(150px,1fr));align-items:end}
+  .sp-regulatory-filters .sp-filter-actions{display:flex;align-items:center;gap:8px;min-height:42px}
+  .sp-readonly-note{font-weight:700;color:#31577f!important}
+  @media(max-width:1120px){
+    .sp-head{grid-template-columns:minmax(0,1fr) minmax(220px,360px);gap:18px}
+    .sp-actions{max-width:360px}
+  }
+  @media(max-width:900px){
+    .sp-catalog{padding:18px 16px 32px}
+    .sp-head{display:block;min-height:0}
+    .sp-actions{justify-content:flex-start;max-width:none;margin-top:18px}
+    .sp-filters,.sp-regulatory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:560px){
+    .sp-head{padding:16px}
+    .sp-title-row{align-items:flex-start}
+    .sp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sp-actions form{width:100%}
+    .sp-actions .sp-btn{width:100%;min-width:0}
+    .sp-filters,.sp-regulatory-filters{grid-template-columns:1fr;padding:16px}
+    .sp-note{margin:0 16px 14px}
+    .sp-foot{padding:0 16px}
+    .sp-form{padding:20px}
+    .sp-fields{grid-template-columns:1fr}
+  }
+</style>
+<style>
+  /* Document reference dialogs: snapshot capture and fifteen-item consistency check. */
+  .sp-contract-dialog{width:min(1040px,96vw);max-width:min(1040px,96vw);padding:0;border:0;border-radius:16px;background:#fff;box-shadow:0 24px 80px rgba(28,52,83,.28);color:#25354b}
+  .sp-contract-dialog::backdrop{background:rgba(39,54,72,.52)}
+  .sp-contract-form{padding:28px 30px 22px}
+  .sp-contract-form h2{margin:0 0 8px;color:#182b45;font-size:22px;font-weight:700}
+  .sp-contract-subtitle{margin:0 0 23px;color:#78869a;font-size:14px;line-height:1.65}
+  .sp-contract-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 22px}
+  .sp-contract-field{display:grid;gap:8px;color:#52657d;font-size:14px;font-weight:600}
+  .sp-contract-field input,.sp-contract-field select,.sp-contract-field textarea{width:100%;box-sizing:border-box;border:1px solid #d6dfeb;border-radius:9px;padding:11px 12px;color:#26384f;background:#fff;font:inherit;font-weight:400;min-height:44px}
+  .sp-contract-field textarea{min-height:92px;resize:vertical}
+  .sp-contract-field input:focus,.sp-contract-field select:focus,.sp-contract-field textarea:focus{outline:3px solid rgba(41,120,226,.14);border-color:#3b82f6}
+  .sp-contract-required{color:#e04c4c;margin-left:3px}
+  .sp-contract-help{color:#4b8edb;font-size:12px;font-weight:600;align-self:end;padding-bottom:13px}
+  .sp-contract-wide{grid-column:1/-1}
+  .sp-contract-info{display:grid;gap:6px;margin-top:20px;padding:13px 15px;border-left:4px solid #2878df;border-radius:7px;background:#f3f8ff;color:#63738a;font-size:13px;line-height:1.55}
+  .sp-contract-info strong{color:#233b5a;font-size:15px}
+  .sp-contract-info strong::before{content:'ⓘ';margin-right:7px;color:#7b8798}
+  .sp-contract-auto{margin-top:22px}
+  .sp-contract-section-title{display:flex;align-items:center;gap:9px;margin:0 0 13px;padding-left:12px;border-left:4px solid #2f7ce0;color:#263a55;font-size:16px}
+  .sp-contract-section-title small{color:#8a96a7;font-size:12px;font-weight:400}
+  .sp-contract-auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .sp-contract-auto-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;border:1px solid #e1e7ee;border-radius:9px;background:#f8fafc;color:#7b8797;font-size:14px}
+  .sp-contract-auto-item b{color:#8290a2;font-weight:500}
+  .sp-contract-lock{padding:4px 8px;border-radius:5px;background:#e9edf2;color:#a1a9b4;font-size:12px;white-space:nowrap}
+  .sp-contract-note{display:grid;gap:7px;position:relative}
+  .sp-contract-count{position:absolute;right:10px;top:35px;color:#8b95a3;font-size:12px;font-weight:400}
+  .sp-checklist-title{display:flex;align-items:center;gap:9px;margin:24px 0 12px;color:#32465f;font-size:16px}
+  .sp-checklist-count{padding:4px 9px;border-radius:5px;background:#eaf3ff;color:#347dd5;font-size:12px}
+  .sp-checklist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:12px;border:1px solid #e3eaf2;border-radius:9px;background:#fbfcfe}
+  .sp-check-item{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#52637a;font-size:13px}
+  .sp-check-item i{display:grid;width:22px;height:22px;place-items:center;border-radius:50%;color:#3d86db;background:#e6f1ff;font-style:normal;font-size:14px}
+  .sp-contract-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid #eef2f6}
+  .sp-contract-actions .sp-btn{min-width:94px;min-height:42px}
+  .sp-contract-actions .sp-btn.primary{min-width:132px;color:#fff!important;background:#1677d2!important;border-color:#1677d2!important}
+  .sp-contract-actions .sp-btn:not(.primary){color:#536277!important;background:#fff!important;border-color:#ccd8e5!important}
+  @media(max-width:900px){.sp-contract-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-checklist{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:580px){.sp-contract-form{padding:22px 18px 18px}.sp-contract-grid,.sp-contract-auto-grid{grid-template-columns:1fr}.sp-checklist{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-contract-dialog{max-height:calc(100vh - 24px);overflow:auto}}
+</style>
+<section class="sp-catalog sp-theme-{{ meta.visual_theme|default('operations') }}">
+  <header class="sp-head">
+    <div class="sp-head-main"><div class="sp-title-row"><span class="sp-title-icon layui-icon {{ meta.visual_icon|default('layui-icon-app') }}" aria-hidden="true"></span><div><span class="sp-kicker">{{ meta.visual_kicker|default(meta.domain) }}</span><h1>{{ title }}</h1></div></div><p>{% if is_regulatory_ledger %}本页面为只读台账视图，不提供新增、修改、删除和审核操作{% else %}{{ meta.description }}{% endif %}</p></div>
+    <div class="sp-actions"><button class="sp-btn" type="button" onclick="location.reload()">↻ 刷新</button>{% if show_add %}<button class="sp-btn primary" type="button" onclick="document.getElementById('sp-add').showModal()">{{ add_button_label }}</button>{% endif %}<form method="post"><input type="hidden" name="action" value="export"><input type="hidden" name="q" value="{{ keyword }}"><input type="hidden" name="status" value="{{ status_filter }}">{% for spec in filter_specs %}<input type="hidden" name="{{ spec.name }}" value="{{ filter_values[spec.name] }}">{% endfor %}<button class="sp-btn" type="submit">导出 CSV</button></form></div>
+  </header>
+  <article class="sp-panel">
+    {% if filter_specs %}
+    <form class="sp-filters sp-regulatory-filters" method="get">
+      {% for spec in filter_specs %}<label>{{ spec.label }}{% if spec.type == 'select' %}<select name="{{ spec.name }}" {% if spec.required %}required{% endif %}>{% for option in spec.options %}<option value="{{ '' if option == '全部' else option }}" {% if filter_values[spec.name] == ('' if option == '全部' else option) %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>{% else %}<input name="{{ spec.name }}" value="{{ filter_values[spec.name] }}" type="{{ spec.type|default('text') }}" placeholder="{{ spec.placeholder|default('请输入' ~ spec.label) }}" {% if spec.required %}required{% endif %}>{% endif %}</label>{% endfor %}
+      <div class="sp-filter-actions"><button class="sp-btn primary" type="submit">查询</button><a class="sp-btn" href="{{ request.path }}">重置</a></div>
+    </form>
+    {% else %}
+    <form class="sp-filters" method="get"><label>关键词<input name="q" value="{{ keyword }}" placeholder="搜索字段内容"></label><label>状态<select name="status"><option value="">全部状态</option>{% for value in ['待审核','已通过','已驳回','正常','启用','停用','处理中','已完成','已办结','待处理','待生成','有效','已销毁','待执行','执行中','已终止','待审批','已审批','已执行','已报送','已回执','已结案','疑似越权'] %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label><button class="sp-btn primary" type="submit">查询</button><a class="sp-btn" href="{{ request.path }}">重置</a></form>
+    {% endif %}
+    {% if is_regulatory_ledger %}<p class="sp-note sp-readonly-note">本页面为只读台账视图，不提供新增、修改、删除和审核操作</p>{% else %}<p class="sp-note">手机号、身份证号、请求内容中的敏感信息在列表和导出中按平台脱敏规则显示；用户端只显示当前账号的数据。{% if meta.read_only %} 本页面为只读台账/日志视图，不提供新增、修改、删除和审核操作。{% endif %}</p>{% endif %}
+    <div class="sp-table-wrap">
+      <table class="sp-table">
+        <thead><tr>{% for field in display_fields %}<th>{{ field.label }}</th>{% endfor %}{% if not hide_record_metadata %}<th>记录状态</th><th>创建时间</th>{% endif %}{% if not meta.read_only and not hide_operations %}<th>操作</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for record in records %}<tr>{% for field in display_fields %}<td class="{% if field.type == 'textarea' %}wrap{% endif %}">{{ record.get(field.key,'')|mask_sensitive(field.key) or '—' }}</td>{% endfor %}{% if not hide_record_metadata %}<td><span class="sp-status {% if record.get('_status') in ['已通过','正常','启用','已完成','已办结','有效'] %}good{% elif record.get('_status') in ['已驳回','停用','已拦截','失败'] %}bad{% else %}warn{% endif %}">{{ record.get('_status','—') }}</span></td><td>{{ record.get('_created_at','—') }}</td>{% endif %}{% if not meta.read_only and not hide_operations %}<td><div class="sp-row-actions"><button class="sp-link" type="button" onclick="document.getElementById('sp-edit-{{ record.get('_record_id') }}').showModal()">编辑</button><form method="post" onsubmit="return confirm('确定删除这条记录吗？')"><input type="hidden" name="action" value="delete"><input type="hidden" name="record_id" value="{{ record.get('_record_id') }}"><button class="sp-link danger" type="submit">删除</button></form>{% if can_review and record.get('_status') not in ['已通过','已驳回'] %}<form method="post"><input type="hidden" name="action" value="approve"><input type="hidden" name="record_id" value="{{ record.get('_record_id') }}"><button class="sp-link" type="submit">通过</button></form><form method="post"><input type="hidden" name="action" value="reject"><input type="hidden" name="record_id" value="{{ record.get('_record_id') }}"><input type="hidden" name="reject_reason" value="管理员审核未通过"><button class="sp-link danger" type="submit">驳回</button></form>{% endif %}</div></td>{% endif %}</tr>{% else %}<tr><td class="sp-empty" colspan="{{ display_fields|length + (0 if hide_record_metadata else 2) + (0 if meta.read_only or hide_operations else 1) }}">暂无记录{% if show_add %}，可点击“{{ add_button_label }}”建立第一条数据{% endif %}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    </tbody></table></div>
+    <footer class="sp-foot"><span>共 {{ total }} 条，每页 {{ per_page }} 条</span><nav class="sp-page">{% if current_page > 1 %}<a href="?page={{ current_page - 1 }}&q={{ keyword|urlencode }}&status={{ status_filter|urlencode }}{% for spec in filter_specs %}&{{ spec.name }}={{ filter_values[spec.name]|urlencode }}{% endfor %}">‹</a>{% endif %}{% for page in range(1, pages + 1) if page <= 7 %}<a class="{% if page == current_page %}active{% endif %}" href="?page={{ page }}&q={{ keyword|urlencode }}&status={{ status_filter|urlencode }}{% for spec in filter_specs %}&{{ spec.name }}={{ filter_values[spec.name]|urlencode }}{% endfor %}">{{ page }}</a>{% endfor %}{% if current_page < pages %}<a href="?page={{ current_page + 1 }}&q={{ keyword|urlencode }}&status={{ status_filter|urlencode }}{% for spec in filter_specs %}&{{ spec.name }}={{ filter_values[spec.name]|urlencode }}{% endfor %}">›</a>{% endif %}</nav></footer>
+  </article>
+</section>
+{% if show_add and route == '/sp/admin/regulatory/ledger/snapshots' %}
+<dialog id="sp-add" class="sp-contract-dialog"><form method="post" class="sp-contract-form">
+  <h2>手动触发台账快照</h2>
+  <p class="sp-contract-subtitle">仅选择快照范围并提交采集任务，快照编号、生成时间、文件地址等信息由系统自动生成，管理员不可编辑</p>
+  <div class="sp-contract-grid">
+    <label class="sp-contract-field"><span>快照范围</span><select name="snapshot_scope" required><option>全部台账</option><option>子端口台账</option><option>接入主体台账</option><option>签名审核台账</option><option>模板审核台账</option><option>用户同意与证据台账</option><option>用户退订台账</option></select></label>
+    <label class="sp-contract-field sp-contract-wide sp-contract-note"><span>备注说明</span><textarea name="snapshot_note" maxlength="200" placeholder="请输入备注说明"></textarea><span class="sp-contract-count">0/200</span></label>
+  </div>
+  <div class="sp-contract-info"><strong>说明</strong><span>选择范围后，系统自动采集对应台账当前数据生成快照，快照明细不可手动编辑，用于台账版本留存、动态巡查比对。</span></div>
+  <section class="sp-contract-auto"><h3 class="sp-contract-section-title">系统自动生成信息 <small>以下信息由系统自动生成，不可手动编辑</small></h3><div class="sp-contract-auto-grid"><div class="sp-contract-auto-item"><span>快照编号：自动生成</span><span class="sp-contract-lock">不可编辑</span></div><div class="sp-contract-auto-item"><span>生成时间：当前系统时间</span><span class="sp-contract-lock">不可编辑</span></div><div class="sp-contract-auto-item"><span>生成人：当前登录账号</span><span class="sp-contract-lock">不可编辑</span></div><div class="sp-contract-auto-item"><span>快照文件地址：系统自动分配</span><span class="sp-contract-lock">不可编辑</span></div></div></section>
+  <input type="hidden" name="action" value="snapshot_create"><div class="sp-contract-actions"><button class="sp-btn" type="button" onclick="this.closest('dialog').close()">取消</button><button class="sp-btn primary" type="submit">确认生成快照</button></div>
+</form></dialog>
+{% elif show_add and route == '/sp/admin/regulatory/ledger/checks' %}
+<dialog id="sp-add" class="sp-contract-dialog"><form method="post" class="sp-contract-form">
+  <h2>新建账实一致性校验任务</h2>
+  <p class="sp-contract-subtitle">选择基准快照、校验范围和执行时间，系统自动执行十五项账实比对并生成校验报告</p>
+  <div class="sp-contract-grid">
+    <label class="sp-contract-field"><span>任务名称</span><input name="task_name" required placeholder="请输入任务名称"></label>
+    <label class="sp-contract-field"><span>校验类型</span><select name="check_item_type"><option>定期校验</option><option>事件校验</option><option>专项校验</option></select></label>
+    <label class="sp-contract-field"><span><i class="sp-contract-required">*</i> 基准快照编号 <i class="sp-contract-required">*</i></span><select name="baseline_snapshot_no" required>{% for option in snapshot_options %}<option value="{{ option.value }}" {% if not option.value %}disabled{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+    <label class="sp-contract-field"><span>校验范围</span><select name="check_scope"><option>全量台账</option><option>指定租户</option><option>指定端口</option></select></label>
+    <label class="sp-contract-field"><span>校验项数量</span><input value="固定 15 项" disabled></label>
+    <label class="sp-contract-field"><span>执行时间</span><input type="datetime-local" name="execute_time" placeholder="请选择执行时间"></label>
+    <label class="sp-contract-field"><span>下次执行时间</span><input type="datetime-local" name="next_execute_time" placeholder="请选择下次执行时间"></label>
+  </div>
+  <div class="sp-contract-info"><strong>十五项账实比对</strong><span>覆盖端口、签名、模板、时段、额度等维度</span></div>
+  <h3 class="sp-checklist-title">校验项清单 <span class="sp-checklist-count">共 15 项</span></h3>
+  <div class="sp-checklist">{% for item in ['端口登记','端口用途','绑定签名','主体一致性','模板类别','报备状态','发送时段','条数上限','频次策略','端口状态','回收校验','冷却期校验','资质有效期','共享端口登记','码号审批范围'] %}<label class="sp-check-item"><span>{{ item }}</span><i>✓</i></label>{% endfor %}</div>
+  <input type="hidden" name="action" value="check_create"><div class="sp-contract-actions"><button class="sp-btn" type="button" onclick="this.closest('dialog').close()">取消</button><button class="sp-btn primary" type="submit">保存并执行</button></div>
+</form></dialog>
+{% elif show_add %}<dialog id="sp-add" class="sp-dialog"><form method="post" class="sp-form"><h2>{{ add_dialog_title }}</h2><p>{{ add_dialog_hint }}</p><input type="hidden" name="action" value="add"><div class="sp-fields">{% for field in fields %}<label class="{% if field.type == 'textarea' %}full{% endif %}">{{ field.label }}{% if field.required %} *{% endif %}{% if field.options %}<select name="{{ field.key }}" {% if field.required %}required{% endif %}><option value="">请选择</option>{% for option in field.options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}</select>{% elif field.type == 'textarea' %}<textarea name="{{ field.key }}" {% if field.required %}required{% endif %} placeholder="请输入{{ field.label }}"></textarea>{% else %}<input type="{{ 'number' if field.type == 'number' else 'datetime-local' if field.type == 'datetime' else 'date' if field.type in ['date','month'] else 'text' }}" name="{{ field.key }}" {% if field.required %}required{% endif %} placeholder="请输入{{ field.label }}">{% endif %}</label>{% endfor %}</div><div class="sp-form-actions"><button class="sp-btn primary" type="submit">保存</button><button class="sp-btn" type="button" onclick="this.closest('dialog').close()">取消</button></div></form></dialog>{% endif %}
+{% for record in records %}<dialog id="sp-edit-{{ record.get('_record_id') }}" class="sp-dialog"><form method="post" class="sp-form"><h2>编辑{{ title }}</h2><input type="hidden" name="action" value="edit"><input type="hidden" name="record_id" value="{{ record.get('_record_id') }}"><div class="sp-fields">{% for field in fields %}<label class="{% if field.type == 'textarea' %}full{% endif %}">{{ field.label }}{% if field.required %} *{% endif %}{% if field.options %}<select name="{{ field.key }}" {% if field.required %}required{% endif %}><option value="">请选择</option>{% for option in field.options %}<option value="{{ option }}" {% if record.get(field.key,'') == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>{% elif field.type == 'textarea' %}<textarea name="{{ field.key }}" {% if field.required %}required{% endif %}>{{ record.get(field.key,'') }}</textarea>{% else %}<input type="{{ 'number' if field.type == 'number' else 'datetime-local' if field.type == 'datetime' else 'date' if field.type in ['date','month'] else 'text' }}" name="{{ field.key }}" value="{{ record.get(field.key,'') }}" {% if field.required %}required{% endif %}>{% endif %}</label>{% endfor %}</div><div class="sp-form-actions"><button class="sp-btn primary" type="submit">保存修改</button><button class="sp-btn" type="button" onclick="this.closest('dialog').close()">取消</button></div></form></dialog>{% endfor %}
+{% endblock %}

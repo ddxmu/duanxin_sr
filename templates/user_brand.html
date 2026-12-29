@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-brand-page">
+  <div class="user-brand-heading">
+    <div>
+      <h1>品牌信息</h1>
+      <p>统一管理系统品牌、版权与界面风格</p>
+    </div>
+    <button class="user-brand-refresh" type="button" onclick="window.location.reload()">↻ 刷新</button>
+  </div>
+
+  <article class="user-section user-brand-card">
+    <header>
+      <div>
+        <h2>基础品牌信息</h2>
+        <p>保存后用户端登录页、页头、页脚、浏览器标题同步生效</p>
+      </div>
+    </header>
+    <form class="user-brand-form" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="action" value="save_brand">
+      <label><span>系统名称<i>*</i></span><input name="system_name" value="{{ settings.system_name }}" required></label>
+      <label><span>公司全称<i>*</i></span><input name="company_name" value="{{ settings.company_name }}" required></label>
+      <label><span>ICP 备案号</span><input name="icp" value="{{ settings.icp }}" placeholder="暂无备案可留空"></label>
+      <label class="user-brand-wide"><span>版权文案</span><input name="copyright" value="{{ settings.copyright }}"></label>
+      <label class="user-brand-wide user-brand-logo-field">
+        <span>登录 Logo</span>
+        <div class="user-brand-logo-row">
+          <div class="user-brand-logo-preview">{% if settings.logo_present %}<img src="/brand-logo" alt="当前登录 Logo">{% else %}<span>暂无 Logo</span>{% endif %}</div>
+          <div class="user-brand-logo-upload"><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"><small>支持 PNG、JPG、WebP，最大 2MB；保存后登录页立即同步。</small></div>
+        </div>
+      </label>
+      <div class="user-brand-actions"><button class="user-brand-primary" type="submit">保 存</button><span>品牌信息会在下次打开页面时同步显示</span></div>
+    </form>
+  </article>
+
+  <article class="user-section user-style-settings">
+    <header>
+      <div>
+        <h2>系统风格设置</h2>
+        <p>选择用户端的颜色与样式，保存后立即生效</p>
+      </div>
+      <span class="user-style-current">当前：{{ style_options[settings.style_variant].name }}</span>
+    </header>
+    <form method="post">
+      <input type="hidden" name="action" value="save_style">
+      <div class="user-style-grid">
+        {% set style_family = namespace(value='') %}
+        {% for key, option in style_options.items() %}
+        {% if option.family != style_family.value %}
+        {% set style_family.value = option.family %}
+        <div class="user-style-group-title">{{ option.family }}</div>
+        {% endif %}
+        <label class="user-style-option {% if settings.style_variant == key %}selected{% endif %}">
+          <input type="radio" name="style_variant" value="{{ key }}" {% if settings.style_variant == key %}checked{% endif %}>
+          <span class="user-theme-preview user-theme-{{ key }}" style="--preview-accent:{{ option.accent }};--preview-sidebar:{{ option.sidebar }};--preview-soft:{{ option.soft|default('#f6f8fb') }}" aria-hidden="true"><span class="user-theme-sidebar"></span><span class="user-theme-main"><i></i><b></b><em></em></span></span>
+          <span class="user-style-copy"><strong>{{ option.name }}</strong><small>{{ option.description }}</small><em class="user-style-check">✓</em></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="user-brand-actions"><button class="user-brand-primary" type="submit">保存风格设置</button><span>颜色、按钮、导航高亮将同步更新</span></div>
+    </form>
+  </article>
+</section>
+<script>
+document.querySelectorAll('.user-style-option input').forEach(input => input.addEventListener('change', () => {
+  document.querySelectorAll('.user-style-option').forEach(card => card.classList.toggle('selected', card.querySelector('input') === input));
+}));
+const userStyleForm = document.querySelector('.user-style-settings form');
+if (userStyleForm) userStyleForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const selected = userStyleForm.querySelector('input[name="style_variant"]:checked');
+  try {
+    if (selected) await fetch('/api/wolian-theme/preference', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({scope:'user', theme_key:selected.value})});
+  } catch (_) {
+    // The application setting remains authoritative if the optional theme store is unavailable.
+  }
+  HTMLFormElement.prototype.submit.call(userStyleForm);
+});
+</script>
+{% endblock %}

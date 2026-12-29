@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="source-channel-page">
+  <div class="source-channel-head">
+    <div><h1>队列监控</h1><p>实时查看待发送、发送中、等待回执和异常消息；手机号仅在页面展示脱敏值。</p></div>
+    <div class="source-heading-actions"><a class="source-outline-btn" href="/channels/config">通道配置</a><a class="source-primary-btn" href="{{ request.path }}{% if request.query_string %}?{{ request.query_string.decode() }}{% endif %}">↻ 刷新队列</a></div>
+  </div>
+  <div class="source-channel-kpis">
+    <article><small>待发送</small><strong>{{ data.counts.pending }}</strong><span>等待进入通道</span></article>
+    <article><small>发送中</small><strong class="blue">{{ data.counts.sending }}</strong><span>已领取或提交中</span></article>
+    <article><small>等待回执</small><strong class="purple">{{ data.counts.waiting }}</strong><span>等待最终送达结果</span></article>
+    <article><small>今日成功</small><strong class="green">{{ data.counts.success_today }}</strong><span>已送达 / 发送成功</span></article>
+    <article><small>今日失败</small><strong class="red">{{ data.counts.failed_today }}</strong><span>失败或已拦截</span></article>
+  </div>
+  <article class="source-panel source-channel-panel source-queue-health"><div><strong>队列状态：{{ data.counts.health }}</strong><span>当前开放队列 {{ data.counts.total_open }} 条 · 更新时间 {{ data.updated_at }}</span></div><a class="source-outline-btn" href="/channels/config">检查通道配置</a></article>
+  <article class="source-panel source-channel-panel">
+    <header><div><h2>通道队列分布</h2><p>按消息的通道字段汇总；未分配消息会单独列出。</p></div></header>
+    <div class="source-table-wrap"><table class="source-data-table source-channel-table"><thead><tr><th>通道</th><th>待发送</th><th>发送中</th><th>等待回执</th><th>今日成功</th><th>今日失败</th><th>最近活动</th><th>状态</th></tr></thead><tbody>{% for row in data.channels %}<tr><td><strong>{{ row.channel_name }}</strong></td><td>{{ row.pending or 0 }}</td><td>{{ row.sending or 0 }}</td><td>{{ row.waiting or 0 }}</td><td class="text-green">{{ row.success or 0 }}</td><td class="text-red">{{ row.failed or 0 }}</td><td>{{ row.latest or '—' }}</td><td><span class="source-status {{ 'warning' if (row.pending or 0) + (row.sending or 0) > 500 else 'success' }}">{{ '需关注' if (row.pending or 0) + (row.sending or 0) > 500 else '正常' }}</span></td></tr>{% else %}<tr><td class="empty" colspan="8">暂无通道消息</td></tr>{% endfor %}</tbody></table></div>
+  </article>
+  <article class="source-panel source-channel-panel">
+    <form method="get" class="source-filter-bar source-queue-filter"><label>通道<select name="channel"><option value="">全部通道</option>{% for channel in data.channel_names %}<option value="{{ channel }}" {% if data.channel_filter == channel %}selected{% endif %}>{{ channel }}</option>{% endfor %}</select></label><label>状态<select name="status"><option value="">开放队列</option><option value="全部" {% if data.status_filter == '全部' %}selected{% endif %}>全部状态</option>{% for status in data.status_options %}<option value="{{ status }}" {% if data.status_filter == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label><label class="source-queue-keyword">消息 / 批次 / 手机号<input name="q" value="{{ data.keyword }}" placeholder="输入关键词"></label><button class="source-primary-btn" type="submit">筛 选</button><a class="source-outline-btn" href="/channels/queue">重 置</a></form>
+    <header><div><h2>队列消息</h2><p>共 {{ data.total }} 条符合条件的开放队列消息 · 第 {{ data.page }} / {{ data.pages }} 页</p></div></header>
+    <div class="source-table-wrap"><table class="source-data-table source-channel-table source-queue-table"><thead><tr><th>消息编号</th><th>账号</th><th>手机号</th><th>通道 / 端口</th><th>状态</th><th>提交时间</th><th>领取时间</th><th>备注</th></tr></thead><tbody>{% for row in data.queue_rows %}<tr><td><strong>{{ row.msg_no or row.batch_no or ('MSG-' ~ row.id) }}</strong><small>{{ row.batch_no or '—' }}</small></td><td>{{ row.owner }}</td><td>{{ row.mobile_display }}</td><td>{{ row.channel_display }}<small>{{ row.port or '—' }}</small></td><td><span class="source-status {{ 'warning' if row.status in ['发送失败','状态未知','已拦截'] else 'success' if row.status in ['已送达','发送成功','发送完成'] else 'pending' }}">{{ row.status }}</span></td><td>{{ row.created_at }}</td><td>{{ row.claimed_at or '—' }}</td><td>{{ row.delivery_note or '—' }}</td></tr>{% else %}<tr><td class="empty" colspan="8">当前没有符合条件的队列消息</td></tr>{% endfor %}</tbody></table></div>
+    <footer class="source-table-footer"><span>共 {{ data.total }} 条　每页 {{ data.per_page }} 条</span><span class="source-pager">{% if data.page > 1 %}<a class="table-link" href="{{ data.page_urls[data.page - 1] }}">‹</a>{% else %}<span class="pager-disabled">‹</span>{% endif %}<span class="pager-current">{{ data.page }}</span>{% if data.page < data.pages %}<a class="table-link" href="{{ data.page_urls[data.page + 1] }}">›</a>{% else %}<span class="pager-disabled">›</span>{% endif %}</span></footer>
+  </article>
+  <article class="source-panel source-channel-panel"><header><div><h2>最近发送任务</h2><p>展示最近提交的审核任务及其队列状态。</p></div></header><div class="source-table-wrap"><table class="source-data-table source-channel-table"><thead><tr><th>任务号</th><th>端口</th><th>总条数</th><th>状态</th><th>计划时间</th><th>创建时间</th></tr></thead><tbody>{% for row in data.task_rows %}<tr><td>{{ row.task_no }}</td><td>{{ row.port or '—' }}</td><td>{{ row.total }}</td><td><span class="source-status {{ 'success' if row.status in ['发送完成','已通过'] else 'warning' if '失败' in row.status or '拒绝' in row.status else 'pending' }}">{{ row.status }}</span></td><td>{{ row.scheduled_at or '立即' }}</td><td>{{ row.created_at }}</td></tr>{% else %}<tr><td class="empty" colspan="6">暂无发送任务</td></tr>{% endfor %}</tbody></table></div></article>
+</section>
+{% endblock %}

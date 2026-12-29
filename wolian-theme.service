@@ -1,0 +1,21 @@
+[Unit]
+Description=Wolian frontend theme preferences API
+After=mariadb.service
+Wants=mariadb.service
+
+[Service]
+Type=simple
+User=wolian-theme
+Group=wolian-theme
+WorkingDirectory=/opt/wolian-theme
+Environment=WOLIAN_THEME_MYSQL_CNF=/etc/wolian-theme.cnf
+ExecStart=/usr/bin/gunicorn --workers 2 --bind 127.0.0.1:18360 --access-logfile - --error-logfile - theme_api:app
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

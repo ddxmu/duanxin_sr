@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if role == 'user' %}
+<section class="user-section"><div class="user-toolbar"><h1>{{ title }}</h1><form method="get"><input name="q" placeholder="手机号/内容"><button type="submit">查询</button><a class="btn" href="/send-msg.html">新建发送</a></form></div><table><thead><tr><th>产品</th><th>手机号</th><th>发送时间</th><th>状态</th><th>内容</th><th>操作</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.product_name or '-' }}</td><td>{{ row.mobile|mask_mobile }}</td><td>{{ row.created_at }}</td><td><span class="pill {% if row.status == '发送失败' %}danger{% elif row.status == '待发送' %}warn{% endif %}">{{ row.status }}</span></td><td>{{ row.content|mask_sensitive }}</td><td><form method="post" onsubmit="return confirm('确定删除这条发送记录吗？')"><input type="hidden" name="action" value="delete"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="link-button danger" type="submit">删除</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">暂无发送记录</td></tr>{% endfor %}</tbody></table></section>
+{% else %}
+<h1>{{ title }}</h1><section class="panel"><div class="toolbar"><input placeholder="关键词查询"><button>查询</button></div><table><thead><tr>{% if rows and rows[0].keys() %}{% for key in rows[0].keys() %}<th>{{ key }}</th>{% endfor %}{% else %}<th>记录</th>{% endif %}</tr></thead><tbody>{% for row in rows %}<tr>{% for key in row.keys() %}<td>{{ row[key] }}</td>{% endfor %}</tr>{% else %}<tr><td class="empty" colspan="10">暂无数据</td></tr>{% endfor %}</tbody></table></section>
+{% endif %}
+{% endblock %}

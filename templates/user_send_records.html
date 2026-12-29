@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="source-user-records-page">
+  <article class="source-user-record-panel">
+    <header class="source-user-records-heading">
+      <h1>发送记录</h1>
+      <div class="source-user-records-actions"><a class="source-user-outline" href="{{ request.path }}">↻ 刷新</a><a class="source-user-primary" href="{{ export_url }}">导出</a></div>
+    </header>
+    <form class="source-user-record-filters" method="get">
+      <label>手机号<input name="mobile" value="{{ filters.mobile }}" placeholder="请输入手机号"></label>
+      <label>状态<select name="status"><option value="">全部状态</option><option value="已送达" {% if filters.status == '已送达' %}selected{% endif %}>已送达</option><option value="已发送" {% if filters.status == '已发送' %}selected{% endif %}>已发送</option><option value="发送失败" {% if filters.status == '发送失败' %}selected{% endif %}>发送失败</option><option value="状态未知" {% if filters.status == '状态未知' %}selected{% endif %}>状态未知</option></select></label>
+      <label>通道<select name="channel"><option value="">全部通道</option>{% if not accounts_only %}<option value="梦网" {% if filters.channel == '梦网' %}selected{% endif %}>梦网</option><option value="飞鸽" {% if filters.channel == '飞鸽' %}selected{% endif %}>飞鸽</option>{% endif %}</select></label>
+      <label>端口号<select name="port"><option value="">全部端口</option>{% if not accounts_only %}<option value="1069-0001" {% if filters.port == '1069-0001' %}selected{% endif %}>1069-0001</option><option value="1069-0002" {% if filters.port == '1069-0002' %}selected{% endif %}>1069-0002</option><option value="1069-0003" {% if filters.port == '1069-0003' %}selected{% endif %}>1069-0003</option>{% endif %}</select></label>
+      <label>类型<select name="purpose"><option value="">全部类型</option><option value="验证码" {% if filters.purpose == '验证码' %}selected{% endif %}>验证码</option><option value="通知" {% if filters.purpose == '通知' %}selected{% endif %}>通知</option><option value="营销" {% if filters.purpose == '营销' %}selected{% endif %}>营销</option></select></label>
+      <label>签名<input name="signature" value="{{ filters.signature }}" placeholder="如：XXX公司"></label>
+      <label>时间<div class="source-user-date-range"><input type="date" name="created_from" value="{{ filters.created_from }}"><span>至</span><input type="date" name="created_to" value="{{ filters.created_to }}"></div></label>
+      <div class="source-user-filter-actions"><button class="source-user-primary" type="submit">查询</button><a class="source-user-outline" href="{{ request.path }}">重置</a></div>
+    </form>
+    <div class="source-user-table-wrap">
+      <table class="source-user-record-table">
+        <thead><tr><th>MsgNo</th><th>批次号</th><th>来源</th><th>手机号</th><th>通道</th><th>端口号</th><th>用途</th><th>内容</th><th>状态</th><th>费用</th><th>发送时间</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td class="source-user-code">{{ row.msg_no }}</td>
+            <td class="source-user-code">{{ row.batch_no }}</td>
+            <td>{{ row.source }}</td>
+            <td>{{ row.display_mobile }}</td>
+            <td>{{ row.channel }}</td>
+            <td>{{ row.port }}</td>
+            <td><span class="source-user-purpose purpose-{{ row.purpose }}">{{ row.purpose }}</span></td>
+            <td class="source-user-content" title="{{ row.content }}">{{ row.content }}</td>
+            <td><span class="source-user-status {% if row.status_label == '已送达' %}success{% elif row.status_label == '已发送' %}sent{% elif row.status_label == '发送失败' %}failed{% else %}unknown{% endif %}">{{ row.status_label }}</span></td>
+            <td>¥{{ '%.3f'|format((row.cost or 0)|float) }}</td>
+            <td>{{ row.sent_at or row.created_at }}</td>
+            <td class="source-user-actions-cell">
+              <details class="source-user-detail"><summary>详情</summary><div><strong>{{ row.msg_no }}</strong><br>批次：{{ row.batch_no }}<br>签名：{{ row.signature }}<br>来源：{{ row.source }}<br>通道编号：{{ row.gateway_id or '—' }}<br>提交时间：{{ row.sent_at or '—' }}<br>送达回执：{{ row.delivered_at or '—' }}<br>结果说明：{{ row.delivery_note or '—' }}</div></details>
+              <span class="muted">平台留存</span>
+            </td>
+          </tr>
+          {% else %}<tr><td colspan="12" class="empty">暂无发送记录</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="source-user-pagination">
+      <span>共 {{ total }} 条</span>
+      <div class="source-user-page-links">
+        {% if current_page > 1 %}<a href="{{ page_urls[current_page - 1] }}" aria-label="上一页">‹</a>{% else %}<span class="disabled">‹</span>{% endif %}
+        {% for item in page_items %}{% if item is none %}<span class="ellipsis">…</span>{% elif item == current_page %}<span class="active">{{ item }}</span>{% else %}<a href="{{ page_urls[item] }}">{{ item }}</a>{% endif %}{% endfor %}
+        {% if current_page < pages %}<a href="{{ page_urls[current_page + 1] }}" aria-label="下一页">›</a>{% else %}<span class="disabled">›</span>{% endif %}
+      </div>
+      <label class="source-user-page-size"><select aria-label="每页条数"><option>20 条/页</option></select></label>
+    </footer>
+  </article>
+</section>
+{% endblock %}

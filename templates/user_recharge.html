@@ -1,0 +1,4 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-section modal-form"><h1>充值</h1><form method="post" class="form-grid"><label>产品*<select name="product_id" required><option value="">请选择产品</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}（¥{{ '%.4f'|format(p.price) }} / 条）</option>{% endfor %}</select></label><label>充值金额*<input name="amount" type="number" min="0.01" step="0.01" required placeholder="请输入金额"></label><label class="full">备注<textarea name="note" placeholder="备注或凭证编号"></textarea></label><div><button type="submit">提交充值</button><a class="btn muted" style="margin-left:8px" href="/money-summary.html">取消</a></div></form></section>
+{% endblock %}

@@ -1,0 +1,16 @@
+release=20261014-accounts-only-clear-v1
+change=preserve accounts only; prevent all non-account seed data after restart
+created_at=2026-10-14T08:20:31+00:00
+marker=/opt/wolian-sms/state/accounts-only
+release=20261014-accounts-only-clear-v2
+change=zero workbench, report-center, statistics, compliance-screen and finance chart fallbacks while preserving accounts
+created_at=2026-10-14T08:25:00+00:00
+release=20261014-accounts-only-clear-v3
+change=empty all order-management business views and prevent static ledger, risk, compliance and unsubscribe fallback rows
+created_at=2026-10-14T08:35:00+00:00
+release=20261014-accounts-only-clear-v4
+change=remove user account page hardcoded contract and balance fallback data while preserving accounts
+created_at=2026-10-14T08:45:00+00:00
+release=20261014-accounts-only-clear-v5
+change=remove remaining user-side channel and port fixture filter options while preserving accounts
+created_at=2026-10-14T08:50:00+00:00

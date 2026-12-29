@@ -1,0 +1,122 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: dark;
+  --screen-bg: #071735;
+  --panel-bg: #0d204d;
+  --panel-border: #1c4384;
+  --chart-bg: #100c2d;
+  --text-primary: #edf5ff;
+  --text-secondary: #9db2d2;
+  --grid-line: #28254e;
+}
+
+html, body { min-width: 320px; min-height: 100%; }
+body.compliance-screen-body {
+  margin: 0;
+  color: var(--text-primary);
+  background: var(--screen-bg);
+  font: 14px/1.45 "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.compliance-screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 78px;
+  padding: 10px 28px 9px;
+  border-bottom: 1px solid #17345f;
+}
+.screen-title-group { min-width: 0; }
+.screen-eyebrow { display: block; margin-bottom: 1px; color: #75a6df; font-size: 11px; letter-spacing: .16em; }
+.screen-title-group h1 { margin: 0; color: #f8fbff; font-size: clamp(24px, 2vw, 45px); font-weight: 700; letter-spacing: .05em; }
+.screen-header-actions { display: flex; align-items: center; gap: 10px; color: #82a6d2; font-size: 12px; }
+.screen-header-actions button, .screen-header-actions a {
+  border: 1px solid #2a5798;
+  border-radius: 5px;
+  padding: 6px 12px;
+  color: #d8e9ff;
+  background: #10295b;
+  cursor: pointer;
+  text-decoration: none;
+}
+.screen-header-actions button:hover, .screen-header-actions a:hover { border-color: #5596ef; background: #163873; }
+
+.compliance-screen-main { width: 100%; padding: 0 10px 24px; }
+.screen-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px; margin-top: 10px; }
+.screen-kpi-card, .screen-panel {
+  min-width: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  box-shadow: inset 0 1px 0 rgba(129, 180, 255, .05);
+}
+.screen-kpi-card { min-height: 160px; padding: 24px 12px 17px; text-align: center; }
+.screen-kpi-card strong { display: block; color: var(--metric-color); font-size: clamp(27px, 2.8vw, 55px); font-weight: 700; line-height: 1.12; }
+.screen-kpi-card span { display: block; margin-top: 10px; color: #a8bddc; font-size: 17px; }
+
+.screen-chart-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 22px; margin-top: 22px; }
+.screen-panel { overflow: hidden; }
+.screen-panel-header { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 19px; }
+.screen-panel-header h2 { margin: 0; color: #a8c3e9; font-size: 20px; font-weight: 600; letter-spacing: .02em; }
+.screen-panel-header a { color: #6aa7f7; font-size: 12px; text-decoration: none; }
+.screen-chart-surface { margin: 0 18px 16px; background: var(--chart-bg); }
+.screen-line-panel, .screen-donut-panel { min-height: 605px; }
+.screen-line-panel .screen-chart-surface { padding: 8px 12px 9px; }
+.screen-line-chart { display: block; width: 100%; height: 520px; overflow: visible; }
+.screen-grid-line { stroke: var(--grid-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.screen-axis-label { fill: #8792ae; font: 13px "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+.screen-trend-area { fill: rgba(47, 153, 255, .17); stroke: none; }
+.screen-trend-submitted, .screen-trend-delivered { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.screen-trend-dot { stroke: none; }
+.screen-legend { display: flex; gap: 20px; color: #bbcae3; font-size: 12px; }
+.screen-legend span::before { display: inline-block; width: 26px; height: 3px; margin: 0 6px 3px 0; border-radius: 2px; background: currentColor; content: ""; }
+.legend-submitted { color: #2f99ff; }
+.legend-delivered { color: #55d322; }
+
+.screen-donut-surface { min-height: 525px; padding: 16px 22px 0; }
+.screen-donut-legend { display: flex; flex-direction: column; gap: 10px; color: #d2ddf1; font-size: 13px; }
+.screen-donut-legend i { display: inline-block; width: 36px; height: 20px; margin-right: 9px; border-radius: 5px; vertical-align: middle; }
+.legend-monthly { background: #4d91ff; }
+.legend-nightly { background: #6cf1ab; }
+.screen-donut-chart { display: block; width: min(100%, 560px); height: 430px; margin: -48px auto 0; overflow: visible; }
+.screen-donut-segment { vector-effect: non-scaling-stroke; }
+.screen-donut-hole { fill: var(--chart-bg); }
+.screen-donut-total { fill: #cad8ef; font: 700 20px "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+
+.screen-bottom-grid { margin-top: 22px; }
+.screen-bar-panel, .screen-event-panel { min-height: 420px; }
+.screen-bar-surface { padding: 23px 20px 25px 16px; }
+.screen-bar-row { display: grid; grid-template-columns: 150px 1fr 70px; align-items: center; gap: 16px; min-height: 86px; color: #b7c8e3; font-size: 16px; }
+.screen-bar-row > span { text-align: right; }
+.screen-bar-track { height: 45px; overflow: hidden; background: #111035; }
+.screen-bar-track i { display: block; height: 100%; background: #1abec4; }
+.screen-bar-row b { color: #cae4ff; font-size: 16px; font-weight: 600; }
+
+.screen-event-table-wrap { padding: 0 18px 16px; overflow-x: auto; }
+.screen-event-table-wrap table, .screen-archive-wrap table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.screen-event-table-wrap th, .screen-event-table-wrap td { padding: 12px 11px; border-bottom: 1px solid #2b3c70; color: #c2d2eb; text-align: left; }
+.screen-event-table-wrap th { color: #a9c0e4; background: #142b64; font-size: 13px; font-weight: 600; }
+.screen-event-table-wrap td { font-size: 13px; }
+.screen-event-status { color: #bcebcf; }
+
+.screen-empty { padding: 24px 0 !important; color: #8096bb !important; text-align: center !important; }
+
+@media (max-width: 1180px) {
+  .screen-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .screen-chart-grid { grid-template-columns: 1fr; }
+  .screen-line-panel, .screen-donut-panel { min-height: auto; }
+  .screen-bar-panel, .screen-event-panel { min-height: auto; }
+}
+@media (max-width: 680px) {
+  .compliance-screen-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 13px 15px; }
+  .screen-header-actions { flex-wrap: wrap; }
+  .compliance-screen-main { padding: 0 8px 16px; }
+  .screen-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .screen-kpi-card { min-height: 94px; padding-top: 14px; }
+  .screen-kpi-card span { font-size: 13px; }
+  .screen-chart-grid { gap: 10px; margin-top: 10px; }
+  .screen-line-chart { height: 255px; }
+  .screen-donut-surface { min-height: 310px; }
+  .screen-bar-row { grid-template-columns: 83px 1fr 42px; gap: 8px; }
+}

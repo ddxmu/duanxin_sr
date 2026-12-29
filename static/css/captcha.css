@@ -1,0 +1,1 @@
+.captcha-row{display:grid;grid-template-columns:minmax(0,7fr) minmax(114px,5fr);gap:10px}.captcha-image{height:38px;padding:0;border:1px solid #dde2e7;background:#f5f8fa;overflow:hidden}.captcha-image img{display:block;width:114px;max-width:100%;height:38px;margin:0 auto}

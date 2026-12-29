@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-section">
+  <div class="user-toolbar"><h1>{{ title }}</h1><form method="get"><input name="q" value="{{ request.args.get('q','') }}" placeholder="关键词搜索"><button type="submit">查询</button></form></div>
+  <details class="crud-add"><summary class="btn" style="display:inline-block;cursor:pointer">＋ 新建{{ title }}</summary>
+    <form method="post" class="form-grid" style="margin-top:18px"><input type="hidden" name="action" value="add">
+      {% for key,label,column,required in fields %}<label class="{% if column in ['content'] %}full{% endif %}">{{ label }}{% if required %}*{% endif %}{% if column in ['content'] %}<textarea name="{{ key }}" {% if required %}required{% endif %} placeholder="请输入{{ label }}">{{ defaults.get(key,'') }}</textarea>{% else %}<input name="{{ key }}" value="{{ defaults.get(key,'') }}" {% if required %}required{% endif %} placeholder="请输入{{ label }}">{% endif %}</label>{% endfor %}
+      <div><button type="submit">保存</button></div>
+    </form>
+  </details>
+</section>
+<section class="user-section"><table><thead><tr>{% for column in columns %}<th>{{ fields[loop.index0][1] if loop.index0 < fields|length else column }}</th>{% endfor %}<th>创建时间</th><th>操作</th></tr></thead><tbody>
+{% for row in rows %}<tr>{% for column in columns %}<td>{% if column in ['review_status','status'] %}<span class="pill {% if row[column] in ['停用','已驳回'] %}danger{% elif row[column] in ['待审核','待处理'] %}warn{% endif %}">{{ row[column] }}</span>{% else %}{{ row[column]|mask_sensitive(column) }}{% endif %}</td>{% endfor %}<td>{{ row.created_at }}</td><td><div class="user-table-actions"><details><summary class="link-button">编辑</summary><form method="post" class="inline-edit" style="position:absolute;z-index:3;right:32px;width:min(520px,90vw);padding:18px;background:#fff;border:1px solid #e5ebef;border-radius:10px;box-shadow:0 12px 28px rgba(31,41,55,.14)"><input type="hidden" name="action" value="edit"><input type="hidden" name="record_id" value="{{ row.id }}">{% for key,label,column,required in fields %}<label style="display:grid;gap:6px;margin-bottom:10px">{{ label }}{% if column in ['content'] %}<textarea name="{{ key }}" {% if required %}required{% endif %}>{{ row[column] }}</textarea>{% else %}<input name="{{ key }}" value="{{ row[column] }}" {% if required %}required{% endif %}>{% endif %}</label>{% endfor %}<button type="submit">保存修改</button></form></details><form method="post" onsubmit="return confirm('确定删除这条记录吗？')"><input type="hidden" name="action" value="delete"><input type="hidden" name="record_id" value="{{ row.id }}"><button class="link-button danger" type="submit">删除</button></form></div></td></tr>{% else %}<tr><td class="empty" colspan="{{ columns|length + 2 }}">暂无数据</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

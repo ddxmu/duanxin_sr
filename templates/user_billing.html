@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-billing-page" aria-labelledby="billing-page-title">
+  <h1 id="billing-page-title" class="sr-only">费用账单</h1>
+
+  <div class="user-billing-summary-grid">
+    {% for item in billing.summary %}
+    <article class="user-billing-kpi user-billing-kpi-{{ item.tone }}">
+      <div class="user-billing-kpi-label">{{ item.label }}</div>
+      <div class="user-billing-kpi-value">{{ item.value }}</div>
+      <div class="user-billing-kpi-note">{{ item.note }}</div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <section class="user-billing-panel user-billing-chart-panel" aria-labelledby="billing-trend-title">
+    <header class="user-billing-panel-header">
+      <div>
+        <h2 id="billing-trend-title">月度费用趋势</h2>
+      </div>
+    </header>
+    <div class="user-billing-chart-wrap">
+      <canvas id="user-billing-chart"
+              data-values='{{ billing.trend_values|tojson }}'
+              data-labels='{{ billing.trend_labels|tojson }}'
+              data-display='{{ billing.trend_display|tojson }}'
+              role="img" aria-label="月度费用趋势柱状图"></canvas>
+    </div>
+  </section>
+
+  <section class="user-billing-panel" aria-labelledby="billing-records-title">
+    <header class="user-billing-panel-header">
+      <h2 id="billing-records-title">账单记录</h2>
+    </header>
+    <div class="user-billing-table-wrap">
+      <table class="user-billing-table">
+        <thead><tr><th>账单周期</th><th>租户</th><th>发送量</th><th>费用</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for row in billing.bills %}
+          <tr>
+            <td>{{ row.period }}</td>
+            <td>{{ row.tenant }}</td>
+            <td>{{ row.sent }}</td>
+            <td class="user-billing-money">{{ row.cost }}</td>
+            <td><span class="user-billing-status">{{ row.status }}</span></td>
+            <td><button class="user-billing-detail" type="button" data-billing-detail="{{ row.period }}">详情</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="user-billing-table-footer"><span>共 {{ billing.bills|length }} 条</span><div class="user-billing-pager"><button type="button" disabled aria-label="上一页">‹</button><span>1</span><button type="button" disabled aria-label="下一页">›</button></div></footer>
+  </section>
+
+  <section class="user-billing-panel" aria-labelledby="billing-pricing-title">
+    <header class="user-billing-panel-header">
+      <h2 id="billing-pricing-title">定价规则</h2>
+    </header>
+    <div class="user-billing-table-wrap">
+      <table class="user-billing-table user-billing-pricing-table">
+        <thead><tr><th>通道</th><th>短信类型</th><th>单价</th></tr></thead>
+        <tbody>
+          {% for row in billing.pricing %}<tr><td>{{ row.channel }}</td><td>{{ row.kind }}</td><td class="user-billing-money">{{ row.price }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+
+<div id="user-billing-modal" class="user-billing-modal" hidden data-details='{{ billing.details|tojson }}'>
+  <div class="user-billing-modal-backdrop" data-billing-close></div>
+  <section class="user-billing-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="user-billing-modal-title">
+    <header class="user-billing-modal-header">
+      <h2 id="user-billing-modal-title">账单详情 — <span data-billing-period></span></h2>
+      <button type="button" class="user-billing-modal-close" aria-label="关闭" data-billing-close>×</button>
+    </header>
+    <div class="user-billing-modal-body">
+      <div class="user-billing-detail-summary" data-billing-summary></div>
+      <h3>通道明细</h3>
+      <div class="user-billing-table-wrap"><table class="user-billing-table user-billing-channel-table"><thead><tr><th>通道</th><th>短信类型</th><th>发送量</th><th>费用</th></tr></thead><tbody data-billing-channels></tbody></table></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const chart = document.getElementById('user-billing-chart');
+  if (chart) {
+    const values = JSON.parse(chart.dataset.values || '[]');
+    const labels = JSON.parse(chart.dataset.labels || '[]');
+    const display = JSON.parse(chart.dataset.display || '[]');
+    const draw = () => {
+      const rect = chart.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(320, Math.round(rect.width));
+      const height = Math.max(220, Math.round(rect.height));
+      chart.width = width * dpr;
+      chart.height = height * dpr;
+      const ctx = chart.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const pad = { top: 20, right: 24, bottom: 42, left: 56 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+      const max = 800;
+      ctx.font = '12px -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let tick = 0; tick <= max; tick += 200) {
+        const y = pad.top + plotH - (tick / max) * plotH;
+        ctx.strokeStyle = '#edf1f5';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad.left, y + .5); ctx.lineTo(width - pad.right, y + .5); ctx.stroke();
+        ctx.fillStyle = '#8693a3';
+        ctx.fillText(`¥${tick}`, pad.left - 10, y);
+      }
+      const slot = plotW / Math.max(values.length, 1);
+      const barW = Math.min(64, slot * .48);
+      values.forEach((value, index) => {
+        const barH = Math.max(2, (value / max) * plotH);
+        const x = pad.left + slot * index + (slot - barW) / 2;
+        const y = pad.top + plotH - barH;
+        const gradient = ctx.createLinearGradient(0, y, 0, y + barH);
+        gradient.addColorStop(0, '#3d7cf3');
+        gradient.addColorStop(1, '#71a1f6');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, barW, barH, 5);
+        else ctx.rect(x, y, barW, barH);
+        ctx.fill();
+        ctx.fillStyle = '#415064';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(display[index] || `¥${Math.round(value)}`, x + barW / 2, y - 7);
+        ctx.fillStyle = '#718096';
+        ctx.textBaseline = 'top';
+        ctx.fillText(labels[index] || '', x + barW / 2, pad.top + plotH + 15);
+      });
+    };
+    draw();
+    window.addEventListener('resize', draw);
+  }
+
+  const modal = document.getElementById('user-billing-modal');
+  if (!modal) return;
+  const details = JSON.parse(modal.dataset.details || '{}');
+  const period = modal.querySelector('[data-billing-period]');
+  const summary = modal.querySelector('[data-billing-summary]');
+  const channels = modal.querySelector('[data-billing-channels]');
+  const close = () => { modal.hidden = true; document.body.classList.remove('user-billing-modal-open'); };
+  const show = (key) => {
+    const detail = details[key];
+    if (!detail) return;
+    period.textContent = detail.period;
+    summary.innerHTML = [
+      ['租户', detail.tenant], ['发送总量', detail.sent], ['总费用', detail.cost],
+      ['成功量', detail.success], ['失败量', detail.failed], ['状态', detail.status],
+    ].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('');
+    channels.innerHTML = detail.channels.map((row) => `<tr><td>${row.channel}</td><td>${row.kind}</td><td>${row.sent}</td><td class="user-billing-money">${row.cost}</td></tr>`).join('');
+    modal.hidden = false;
+    document.body.classList.add('user-billing-modal-open');
+    modal.querySelector('.user-billing-modal-close').focus();
+  };
+  document.querySelectorAll('[data-billing-detail]').forEach((button) => button.addEventListener('click', () => show(button.dataset.billingDetail)));
+  modal.querySelectorAll('[data-billing-close]').forEach((node) => node.addEventListener('click', close));
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) close(); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="sms-page">
+  <form class="sms-filters" method="get">
+    {% for label,name,placeholder in page.filters %}<label><span>{{ label }}</span><input name="{{ name }}" value="{{ request.args.get(name,'') }}" placeholder="{{ placeholder }}"></label>{% endfor %}
+    <div class="sms-filter-actions"><button>查询</button><a class="btn muted" href="{{ request.path }}?view=channel">重置表单</a></div>
+  </form>
+  <div class="sms-toolbar">
+    {% if page.kind == 'review' %}<span>通道人工复核</span><button class="orange" form="sms-action-form" name="action" value="approve">选中批量通过</button><button class="red" form="sms-action-form" name="action" value="reject">选中批量拒绝</button><button class="yellow" form="sms-action-form" name="action" value="delay">选中批量延审</button>
+    {% elif page.kind == 'reply' %}<span>通道上行记录</span><button class="cyan" type="button">按筛选条件重推上行</button><button type="button">导出回复记录</button>
+    {% elif page.kind == 'sent' %}<span>按查询条件给用户：</span><button class="orange">①重推状态</button><button class="cyan">②失败/成功互转</button><button class="yellow">③未知转成功/失败</button><button class="blue">④推送自定义上行</button>
+    {% elif page.kind == 'task' %}<button type="button">设置任务阈值</button><button type="button">导出任务</button>
+    {% else %}<button type="button">导出数据</button>{% endif %}
+    <button class="danger" form="sms-action-form" name="action" value="delete" onclick="return confirm('确定删除选中的业务记录吗？')">删除选中</button>
+  </div>
+  <form id="sms-action-form" method="post">
+    <div class="sms-table-wrap"><table class="sms-table"><thead><tr><th><input type="checkbox" aria-label="全选" onclick="document.querySelectorAll('[name=record_id]').forEach(x=>x.checked=this.checked)"></th>{% for label,key in page.columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr><td><input type="checkbox" name="record_id" value="{{ row.id }}"></td>{% for label,key in page.columns %}<td class="{% if key in ['content','sent_content'] %}sms-content{% elif key == 'status' %}sms-status{% endif %}">{% if key == 'id' %}#{{ row.id }}{% elif key == 'mobile' %}{{ row.mobile|mask_mobile }}{% elif key == 'status' %}<b>{{ row.status }}</b>{% if page.kind == 'review' %}<small>{{ row.reviewer or '待人工处理' }}</small>{% endif %}{% elif key == 'operation' %}<button class="table-link" type="button">{{ row.operation or ('处理' if page.kind == 'review' else '重推上行') }}</button>{% elif key == 'created_at' %}{{ row.created_at }}{% else %}{{ row[key]|mask_sensitive(key) }}{% endif %}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ page.columns|length + 1 }}" class="empty">暂无数据</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </form>
+  <div class="sms-footer">共 {{ total }} 条业务记录　　每页 {{ per_page }} 条　　{% if current_page > 1 %}<a href="{{ request.path }}?view=channel&page={{ current_page - 1 }}">‹</a>{% else %}‹{% endif %}　{{ current_page }} / {{ pages }}　{% if current_page < pages %}<a href="{{ request.path }}?view=channel&page={{ current_page + 1 }}">›</a>{% else %}›{% endif %}</div>
+  {% if page.kind == 'review' %}<blockquote>人工复核数据按通道、产品/SPID、企业和进审原因展示；审核操作只更新本地业务记录，不会向外部通道发送短信。</blockquote>{% elif page.kind == 'reply' %}<blockquote>上行回复记录来自通道回执留存，手机号已脱敏；重推操作不会改变原始回执。</blockquote>{% endif %}
+</section>
+{% endblock %}

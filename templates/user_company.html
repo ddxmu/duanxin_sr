@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-section">
+  <div class="user-toolbar"><h1>企业信息</h1><button type="button" onclick="document.getElementById('company-edit').hidden=!document.getElementById('company-edit').hidden">编辑信息</button></div>
+  <table class="info-table"><tbody>
+    <tr><th>企业名称</th><td>{{ profile.company_name }}</td><th>企业账号</th><td>{{ account }}</td></tr>
+    <tr><th>统一社会信用代码</th><td>{{ profile.unified_code }}</td><th>租户状态</th><td><span class="pill">{{ profile.registration_status }}</span></td></tr>
+    <tr><th>法人姓名</th><td>{{ profile.legal_name }}</td><th>法人证件号</th><td>{{ profile.legal_id|mask_identity }}</td></tr>
+    <tr><th>经办人</th><td>{{ profile.operator_name }}</td><th>经办人手机</th><td>{{ profile.operator_mobile|mask_mobile }}</td></tr>
+    <tr><th>联系电话</th><td colspan="3">{{ profile.phone|mask_mobile }}</td></tr>
+    <tr><th>注册状态</th><td>{{ profile.registration_status }}</td><th>申请号</th><td>{{ profile.application_no }}</td></tr>
+    <tr><th>营业执照</th><td colspan="3">{{ profile.license_path }}</td></tr>
+    <tr><th>法人身份证正面</th><td colspan="3">{{ profile.legal_front_path }}</td></tr>
+    <tr><th>法人身份证反面</th><td colspan="3">{{ profile.legal_back_path }}</td></tr>
+  </tbody></table>
+</section>
+<section id="company-edit" class="user-section modal-form" hidden>
+  <h2>编辑企业基本信息</h2>
+  <form method="post" class="form-grid"><input type="hidden" name="action" value="save">
+    <label>企业名称<input name="company_name" value="{{ profile.company_name }}" required></label>
+    <label>统一社会信用代码<input name="unified_code" value="{{ profile.unified_code }}" required></label>
+    <label>法人姓名<input name="legal_name" value="{{ profile.legal_name }}" required></label>
+    <label>法人证件号<input name="legal_id" value="{{ profile.legal_id }}" required></label>
+    <label>经办人<input name="operator_name" value="{{ profile.operator_name }}" required></label>
+    <label>经办人手机<input name="operator_mobile" value="{{ profile.operator_mobile }}" required></label>
+    <label>联系电话<input name="phone" value="{{ profile.phone }}" required></label>
+    <div><button type="submit">保存信息</button></div>
+  </form>
+</section>
+<section class="user-section"><div class="user-toolbar"><h2>资质证照与效期管理</h2><a class="btn" href="/company.html#company-edit">补交/登记证照</a></div><table><thead><tr><th>证照</th><th>编号</th><th>有效期至</th><th>效期状态</th><th>复核时间</th><th>操作</th></tr></thead><tbody>{% for row in certificates %}<tr><td>{{ row.name }}</td><td>{{ row.number or '-' }}</td><td>{{ row.expires_at }}</td><td><span class="pill">{{ row.status }}</span></td><td>{{ row.reviewed_at or '-' }}</td><td><button class="link-button company-certificate-upload" type="button">补传</button></td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

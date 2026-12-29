@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title }} - {{ brand_settings.get('system_name', '短彩信融合管理平台V1.0') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='layui.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=20260920-026">{% if role == 'admin' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-dashboard.css') }}?v=20261112-sp-pdf-fields-nav-2"><link rel="stylesheet" href="{{ url_for('static', filename='css/sms-management.css') }}?v=20260920-070"><link rel="stylesheet" href="{{ url_for('static', filename='css/module-management.css') }}?v=20260920-070"><link rel="stylesheet" href="{{ url_for('static', filename='css/source-sms-catalog.css') }}?v=20260920-sms-content-1">{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='css/user-dashboard.css') }}?v=20261111-sp-standard-1">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workflow.css') }}?v=20261012-button-readability-1"><style>.user-nav-group .user-dropdown{max-height:70vh;overflow:auto}.user-nav-group .user-dropdown a{white-space:nowrap}</style>
+  <style id="search-blue-theme">
+    :root{--search-blue:#1677d2;--search-blue-dark:#0e64ba;--search-blue-soft:#eef6ff;--search-border:#d9e2ec}
+    body.admin form[class*="filter"],body.admin .source-filter-bar,body.admin .source-role-toolbar,body.admin .source-log-toolbar,body.admin .source-log-center-filter,body.admin .workflow-review-filter,body.user form[class*="filter"]{box-sizing:border-box;background:#fff!important;border:1px solid var(--search-border)!important;border-radius:6px;padding:18px 20px}
+    body.admin form[class*="filter"] label,body.admin .source-filter-bar label,body.admin .source-role-toolbar label,body.admin .source-log-toolbar label,body.admin .source-log-center-filter label,body.user form[class*="filter"] label{color:#6b7d92!important}
+    body.admin form[class*="filter"] input:not([type="hidden"]),body.admin form[class*="filter"] select,body.admin .source-filter-bar input,body.admin .source-filter-bar select,body.admin .source-role-toolbar input,body.admin .source-role-toolbar select,body.admin .source-log-toolbar input,body.admin .source-log-toolbar select,body.admin .source-log-center-filter input,body.admin .source-log-center-filter select,body.admin .workflow-review-filter input,body.admin .workflow-review-filter select,body.user form[class*="filter"] input:not([type="hidden"]),body.user form[class*="filter"] select{box-sizing:border-box;min-height:40px;border:1px solid var(--search-border)!important;border-radius:4px;background:#f4f7fa!important;color:#43546a!important;padding:0 12px}
+    body.admin form[class*="filter"] input:not([type="hidden"]):focus,body.admin form[class*="filter"] select:focus,body.admin .source-filter-bar input:focus,body.admin .source-filter-bar select:focus,body.admin .source-role-toolbar input:focus,body.admin .source-role-toolbar select:focus,body.admin .source-log-toolbar input:focus,body.admin .source-log-toolbar select:focus,body.admin .source-log-center-filter input:focus,body.admin .source-log-center-filter select:focus,body.admin .workflow-review-filter input:focus,body.admin .workflow-review-filter select:focus,body.user form[class*="filter"] input:not([type="hidden"]):focus,body.user form[class*="filter"] select:focus{border-color:var(--search-blue)!important;outline:3px solid rgba(22,119,210,.12)}
+    body.admin form[class*="filter"] button[type="submit"],body.admin .source-filter-bar button[type="submit"],body.admin .source-role-toolbar button[type="submit"],body.admin .source-log-toolbar button[type="submit"],body.admin .source-log-center-filter button[type="submit"],body.admin .workflow-review-filter button[type="submit"],body.user form[class*="filter"] button[type="submit"]{min-height:40px;border:1px solid var(--search-blue)!important;border-radius:4px;color:#fff!important;background:var(--search-blue)!important;box-shadow:0 4px 10px rgba(22,119,210,.2)!important}
+    body.admin form[class*="filter"] button[type="submit"]:hover,body.admin .source-filter-bar button[type="submit"]:hover,body.admin .source-role-toolbar button[type="submit"]:hover,body.admin .source-log-toolbar button[type="submit"]:hover,body.admin .source-log-center-filter button[type="submit"]:hover,body.admin .workflow-review-filter button[type="submit"]:hover,body.user form[class*="filter"] button[type="submit"]:hover{background:var(--search-blue-dark)!important;border-color:var(--search-blue-dark)!important}
+    body.admin form[class*="filter"] a,body.admin .workflow-review-filter a,body.user form[class*="filter"] a{color:var(--search-blue)!important;background:#f3f7fc!important;border:1px solid #dbe8f6!important;border-radius:4px;padding:9px 14px;text-decoration:none}
+    body.admin form[class*="filter"] .source-filter-actions,body.admin .source-filter-bar .source-filter-actions,body.admin .source-role-toolbar .source-filter-actions,body.user form[class*="filter"] .source-filter-actions,body.user form[class*="filter"] .source-user-filter-actions{display:flex;align-items:end;gap:8px}
+    body.admin form[class*="filter"] .source-outline-btn,body.admin .source-filter-bar .source-outline-btn,body.admin .source-role-toolbar .source-outline-btn,body.admin .source-log-toolbar .source-outline-btn,body.admin .source-log-center-filter .source-outline-btn,body.user form[class*="filter"] .source-user-outline{color:var(--search-blue)!important;background:#f3f7fc!important;border-color:#dbe8f6!important;box-shadow:none!important}
+    body.admin .user-form button[type="submit"],body.admin .management-filters button[type="submit"]{background:var(--search-blue)!important;border-color:var(--search-blue)!important;color:#fff!important}
+    body.user .user-toolbar form button[type="submit"],body.user .contacts-filter button[type="submit"]{color:#fff!important;background:var(--search-blue)!important;border-color:var(--search-blue)!important}
+    @media(max-width:720px){body.admin form[class*="filter"],body.admin .source-filter-bar,body.admin .source-role-toolbar,body.admin .source-log-toolbar,body.admin .source-log-center-filter,body.admin .workflow-review-filter,body.user form[class*="filter"]{padding:14px 16px}body.admin form[class*="filter"] input:not([type="hidden"]),body.admin form[class*="filter"] select,body.user form[class*="filter"] input:not([type="hidden"]),body.user form[class*="filter"] select{min-width:0;width:100%}}
+  </style>
+</head>
+<body class="{{ role }} wl-theme-{{ style_variant|default('ocean') }}{% if sp_standard %} sp-standard{% endif %}" data-wl-system-theme="{{ style_variant|default('ocean') }}">
+  {% if role == 'user' %}
+  <header class="user-header">
+    <a class="user-brand" href="/main">{% if brand_logo_url %}<img class="user-brand-logo" src="{{ brand_logo_url }}" alt="{{ brand_settings.get('system_name', '系统') }} Logo">{% else %}<span class="user-brand-mark">◌</span>{% endif %}<strong>{{ brand_settings.get('system_name', '短彩信融合管理平台V1.0') }}</strong></a>
+    <nav class="user-nav" aria-label="用户端导航">
+      <a class="{% if request.path in ['/', '/main', '/console'] %}active{% endif %}" href="/main"><span class="user-nav-icon layui-icon layui-icon-home" aria-hidden="true"></span>{{ '工作台与合规总览' if sp_standard else '工作台' }}</a>
+      <a class="{% if request.path == '/company.html' %}active{% endif %}" href="/company.html"><span class="user-nav-icon layui-icon layui-icon-component" aria-hidden="true"></span>企业信息</a>
+      <div class="user-nav-group {% if request.path in ['/send-msg.html','/template-list.html','/sign-list.html','/task-list.html','/msg-list.html','/whitelist.html'] %}active{% endif %}"><a href="/send-msg.html"><span class="user-nav-icon layui-icon layui-icon-release" aria-hidden="true"></span>短信服务</a><div class="user-dropdown"><a href="/send-msg.html"><span class="user-dropdown-icon layui-icon layui-icon-release" aria-hidden="true"></span>短信发送</a><a href="/template-list.html"><span class="user-dropdown-icon layui-icon layui-icon-template" aria-hidden="true"></span>模板报备</a><a href="/sign-list.html"><span class="user-dropdown-icon layui-icon layui-icon-edit" aria-hidden="true"></span>签名报备</a><a href="/task-list.html"><span class="user-dropdown-icon layui-icon layui-icon-time" aria-hidden="true"></span>发送任务</a><a href="/whitelist.html"><span class="user-dropdown-icon layui-icon layui-icon-key" aria-hidden="true"></span>号码授权</a><a href="/msg-list.html"><span class="user-dropdown-icon layui-icon layui-icon-log" aria-hidden="true"></span>发送记录</a></div></div>
+      <div class="user-nav-group {% if request.path.startswith('/sp/user/') %}active{% endif %}"><a href="/sp/user/tasks"><span class="user-nav-icon layui-icon layui-icon-survey" aria-hidden="true"></span>{{ '平台功能' if sp_standard else 'SP合规' }}</a><div class="user-dropdown user-platform-dropdown"><div class="user-dropdown-section-title">账号与主体</div><a href="/sp/user/provider"><span class="user-dropdown-icon layui-icon layui-icon-user" aria-hidden="true"></span>主体信息</a><a href="/sp/user/accounts"><span class="user-dropdown-icon layui-icon layui-icon-username" aria-hidden="true"></span>账号管理</a><a href="/sp/user/api-keys"><span class="user-dropdown-icon layui-icon layui-icon-key" aria-hidden="true"></span>API密钥</a><div class="user-dropdown-section-title">子端口与内容</div><a href="/sp/user/subports"><span class="user-dropdown-icon layui-icon layui-icon-key" aria-hidden="true"></span>我的子端口</a><a href="/sp/user/subport-apply"><span class="user-dropdown-icon layui-icon layui-icon-add-circle" aria-hidden="true"></span>子端口申请</a><a href="/sp/user/signatures"><span class="user-dropdown-icon layui-icon layui-icon-edit" aria-hidden="true"></span>签名管理</a><a href="/sp/user/templates"><span class="user-dropdown-icon layui-icon layui-icon-template" aria-hidden="true"></span>模板管理</a><a href="/sp/user/template-apply"><span class="user-dropdown-icon layui-icon layui-icon-release" aria-hidden="true"></span>模板提交</a><div class="user-dropdown-section-title">发送与记录</div><a href="/sp/user/tasks"><span class="user-dropdown-icon layui-icon layui-icon-release" aria-hidden="true"></span>发送任务</a><a href="/sp/user/single-send"><span class="user-dropdown-icon layui-icon layui-icon-release" aria-hidden="true"></span>单发提交</a><a href="/sp/user/send-logs"><span class="user-dropdown-icon layui-icon layui-icon-log" aria-hidden="true"></span>发送日志</a><a href="/sp/user/mo"><span class="user-dropdown-icon layui-icon layui-icon-dialogue" aria-hidden="true"></span>上行记录</a><div class="user-dropdown-section-title">同意与服务</div><a href="/sp/user/consent"><span class="user-dropdown-icon layui-icon layui-icon-ok-circle" aria-hidden="true"></span>用户同意</a><a href="/sp/user/consent-import"><span class="user-dropdown-icon layui-icon layui-icon-upload-drag" aria-hidden="true"></span>批量导入同意</a><a href="/sp/user/unsubscribe"><span class="user-dropdown-icon layui-icon layui-icon-return" aria-hidden="true"></span>退订查询</a><a href="/sp/user/public-welfare"><span class="user-dropdown-icon layui-icon layui-icon-star" aria-hidden="true"></span>公益短信</a><a href="/sp/user/complaints"><span class="user-dropdown-icon layui-icon layui-icon-dialogue" aria-hidden="true"></span>投诉记录</a><a href="/sp/user/feedback"><span class="user-dropdown-icon layui-icon layui-icon-edit" aria-hidden="true"></span>平台反馈</a><div class="user-dropdown-section-title">报表与费用</div><a href="/sp/user/reports"><span class="user-dropdown-icon layui-icon layui-icon-chart" aria-hidden="true"></span>统计报表</a><a href="/sp/user/exports"><span class="user-dropdown-icon layui-icon layui-icon-download-circle" aria-hidden="true"></span>台账导出</a><a href="/sp/user/billing"><span class="user-dropdown-icon layui-icon layui-icon-rmb" aria-hidden="true"></span>账单明细</a></div></div>
+      <a class="{% if request.path == '/contacts-list.html' %}active{% endif %}" href="/contacts-list.html"><span class="user-nav-icon layui-icon layui-icon-group" aria-hidden="true"></span>通讯录</a>
+      <div class="user-nav-group {% if request.path == '/statistics.html' %}active{% endif %}"><a href="/statistics.html"><span class="user-nav-icon layui-icon layui-icon-chart" aria-hidden="true"></span>数据报表</a><div class="user-dropdown"><a href="/statistics.html"><span class="user-dropdown-icon layui-icon layui-icon-chart" aria-hidden="true"></span>统计分析</a><a href="/statistics.html?view=reports"><span class="user-dropdown-icon layui-icon layui-icon-table" aria-hidden="true"></span>报表中心</a></div></div>
+      <div class="user-nav-group {% if request.path in ['/money-summary.html','/billing.html'] %}active{% endif %}"><a href="/money-summary.html"><span class="user-nav-icon layui-icon layui-icon-rmb" aria-hidden="true"></span>账户与费用</a><div class="user-dropdown"><a href="/money-summary.html"><span class="user-dropdown-icon layui-icon layui-icon-rmb" aria-hidden="true"></span>账户余额</a><a href="/billing.html"><span class="user-dropdown-icon layui-icon layui-icon-dollar" aria-hidden="true"></span>费用账单</a></div></div>
+      <div class="user-nav-group {% if request.path in ['/unsubscribe.html','/complaints.html','/blacklist.html','/whitelist.html','/callback.html','/user-brand.html'] %}active{% endif %}"><a href="/complaints.html"><span class="user-nav-icon layui-icon layui-icon-set" aria-hidden="true"></span>服务与设置</a><div class="user-dropdown"><a href="/unsubscribe.html"><span class="user-dropdown-icon layui-icon layui-icon-return" aria-hidden="true"></span>退订记录</a><a href="/complaints.html"><span class="user-dropdown-icon layui-icon layui-icon-dialogue" aria-hidden="true"></span>投诉与反馈</a><a href="/blacklist.html"><span class="user-dropdown-icon layui-icon layui-icon-close-fill" aria-hidden="true"></span>自有黑名单</a><a href="/whitelist.html"><span class="user-dropdown-icon layui-icon layui-icon-key" aria-hidden="true"></span>白名单</a><a href="/callback.html"><span class="user-dropdown-icon layui-icon layui-icon-link" aria-hidden="true"></span>回调地址</a><a href="/user-brand.html"><span class="user-dropdown-icon layui-icon layui-icon-auz" aria-hidden="true"></span>品牌信息</a></div></div>
+    </nav>
+    <div class="user-account">
+      <div class="user-notification" data-user-notification>
+        <button class="user-notification-trigger" type="button" aria-label="打开通知" aria-expanded="false" aria-controls="user-notification-panel"><i class="layui-icon layui-icon-notice" aria-hidden="true"></i>{% if user_notification_count %}<b>{{ user_notification_count }}</b>{% endif %}</button>
+        <div class="user-notification-panel" id="user-notification-panel" hidden>
+          <div class="user-notification-head"><strong>通知</strong><span>{{ user_notification_count }} 条提醒</span></div>
+          <div class="user-notification-list">{% for item in user_notifications %}<a class="user-notification-item" href="{{ item.href }}"><span class="user-notification-item-icon layui-icon {% if loop.first %}layui-icon-ok-circle{% elif loop.index == 2 %}layui-icon-password{% else %}layui-icon-set{% endif %}" aria-hidden="true"></span><span class="user-notification-item-body"><strong>{{ item.title }}</strong><small>{{ item.detail }}</small><time>{{ item.time }}</time></span></a>{% endfor %}</div>
+        </div>
+      </div>
+      <div class="user-account-menu" data-user-account>
+        <button class="user-account-trigger" type="button" aria-label="打开用户菜单" aria-expanded="false"><span class="user-avatar">{{ (account or 'U')[:1]|upper }}</span><span class="user-account-name">{{ user_company }}&nbsp;&nbsp;{{ account_nickname or account }}</span><span class="user-account-caret">⌄</span></button>
+        <div class="user-account-dropdown"><a href="/change-password.html">修改密码</a><a href="{{ url_for('logout') }}">退出</a></div>
+      </div>
+    </div>
+  </header>
+  {% else %}
+  <header class="topbar source-topbar"><button class="nav-toggle" onclick="document.body.classList.toggle('menu-open')" aria-label="展开菜单">☰</button><strong class="mobile-brand">{{ brand_settings.get('system_name', '短彩信融合管理平台V1.0') }}</strong><label class="admin-menu-search"><span>⌕</span><input placeholder="搜索菜单，按 / 或 Ctrl+K" aria-label="搜索菜单"></label><div class="admin-header-actions"><div class="admin-notification" data-notification-widget><button class="admin-bell" type="button" aria-label="打开通知" aria-expanded="false" aria-controls="admin-notification-panel"><i class="layui-icon layui-icon-notice" aria-hidden="true"></i>{% if notification_count %}<b>{{ notification_count }}</b>{% endif %}</button><div class="admin-notification-panel" id="admin-notification-panel" hidden><div class="admin-notification-head"><strong>通知</strong><span>{{ notification_count or 0 }} 条提醒</span></div><div class="admin-notification-list">{% for item in admin_notifications %}<a class="admin-notification-item" href="{{ item.href }}"><span class="admin-notification-item-icon layui-icon {% if loop.first %}layui-icon-tips{% elif loop.index == 2 %}layui-icon-ok-circle{% else %}layui-icon-log{% endif %}" aria-hidden="true"></span><span class="admin-notification-item-body"><strong>{{ item.title }}</strong><small>{{ item.detail }}</small><time>{{ item.time }}</time></span></a>{% endfor %}</div><a class="admin-notification-footer" href="/examine/sms">查看全部通知<span class="layui-icon layui-icon-right" aria-hidden="true"></span></a></div></div><span class="admin-avatar">A</span><span>超级管理员</span><a href="{{ url_for('logout') }}">退出</a></div></header>
+  <aside class="sidebar source-sidebar">
+    <div class="brand">{{ brand_settings.get('system_name', '短彩信融合管理平台V1.0') }}</div>
+    <nav class="source-nav">
+      {% for group, entries in source_menus.items() %}
+        {% if group == '工作台' %}
+          <a class="source-nav-item source-nav-workbench {% if request.path in ['/', '/console', '/main'] %}active{% endif %}" href="{{ entries[0][0] }}"><span class="source-nav-icon layui-icon {{ source_nav_icons.get(entries[0][1], 'layui-icon-home') }}" aria-hidden="true"></span><span class="source-nav-label">{{ source_nav_labels.get(group, '工作台与合规总览' if sp_standard else entries[0][1]) }}</span></a>
+        {% else %}
+          {% set group_id = loop.index %}
+          {% set group_collapsible = group in ['短信管理','业务管理','通道管理','日志管理','系统设置','SP合规字段'] or (sp_standard and group != '工作台') %}
+          {% set group_active = (group == 'SP合规字段' and request.path.startswith('/sp/admin/')) or (group == '监管协同' and sp_standard and request.path.startswith('/sp/admin/regulatory/') and not request.path.startswith('/sp/admin/regulatory/ledger') and not request.path.startswith('/sp/admin/regulatory/logs')) or (group == '台账管理' and sp_standard and request.path.startswith('/sp/admin/regulatory/ledger')) or (group == '日志管理' and sp_standard and request.path.startswith('/sp/admin/regulatory/logs')) or (group == '短信管理' and request.path in ['/send-msg.html','/MemberTemplate/freetemplateView','/MemberSign/signView','/task/task_1','/examine/signature','/MemberWhitelist/whiteListView']) or (group == '业务管理' and ((request.path == '/statis/timely' and request.args.get('view') in ['stats','reports']) or (request.path == '/audit-list' and request.args.get('view') == 'compliance') or request.path in ['/msg-list','/FinanceController/prepaid','/FinanceController/pay_setting','/examine/template','/SystemSetting/setting','/channelAlarm/view','/AntiFraud/list','/examine/personal','/SystemSetting/unsubscribe','/statis/user','/statis/content','/member/security'])) or (group == '通道管理' and request.path == '/examine/sms') or (group == '日志管理' and not sp_standard and (request.path in ['/logs/operation','/logs/api','/logs/system','/logs/center','/logs/integrity'] or (request.path == '/audit-list' and request.args.get('view') == 'logs'))) or (group == '系统设置' and request.path in ['/system/s_1','/SystemBlackList/listView','/system/webhook','/SystemSetting/alert','/system/s_2','/SystemSetting/brand','/examine/companyCa','/member/list','/SystemSetting/monitor']) %}
+          {% set group_open = (not group_collapsible) or group_active %}
+          {% if group_collapsible %}
+            <button type="button" class="source-nav-heading source-nav-group-toggle {% if group == '系统设置' %}source-settings-heading{% endif %} {% if group_active %}source-nav-heading-active{% endif %}" data-nav-group="{{ group_id }}" data-nav-group-toggle data-nav-open="{{ 'true' if group_open else 'false' }}" onclick="toggleSourceNavGroup(this)"><span class="source-nav-icon layui-icon {{ source_nav_icons.get(group, 'layui-icon-app') }}" aria-hidden="true"></span><span class="source-nav-label">{{ source_nav_labels.get(group, group) }}</span><span class="source-nav-caret layui-icon {% if group_open %}layui-icon-up{% else %}layui-icon-down{% endif %}" aria-hidden="true"></span></button>
+          {% else %}
+            <div class="source-nav-heading source-nav-static-heading"><span class="source-nav-icon layui-icon {{ source_nav_icons.get(group, 'layui-icon-app') }}" aria-hidden="true"></span><span class="source-nav-label">{{ source_nav_labels.get(group, group) }}</span></div>
+          {% endif %}
+          <div class="source-nav-group-list" data-nav-group-list="{{ group_id }}"{% if not group_open %} hidden{% endif %}>
+            {% if sp_standard and group in ['监管协同','台账管理','日志管理'] %}
+              {% for entry in entries %}
+                {% set route = entry[0] %}
+                {% set name = entry[1] %}
+                {% set route_path = route.split('?')[0] %}
+                {% set route_view = route.split('view=')[1] if 'view=' in route else '' %}
+                {% set is_active = request.path == route_path and (not route_view or request.args.get('view') == route_view) %}
+                {% if entry|length > 2 %}
+                  {% set sub_id = group_id ~ '-' ~ loop.index %}
+                  {% set sub_active = request.path == route_path or request.path.startswith(route_path + '/') %}
+                  <button type="button" class="source-nav-subheading {% if sub_active %}source-nav-subheading-active{% endif %}" data-nav-subgroup="{{ sub_id }}" data-nav-subgroup-toggle data-nav-open="{{ 'true' if sub_active else 'false' }}" onclick="toggleSourceNavSubgroup(this)"><span class="source-child-icon layui-icon {{ source_nav_icons.get(name, 'layui-icon-file') }}" aria-hidden="true"></span><span class="source-nav-label">{{ name }}</span><span class="source-nav-caret layui-icon {% if sub_active %}layui-icon-up{% else %}layui-icon-down{% endif %}" aria-hidden="true"></span></button>
+                  <div class="source-nav-subgroup-list" data-nav-subgroup-list="{{ sub_id }}"{% if not sub_active %} hidden{% endif %}>
+                    {% for child_route, child_name in entry[2] %}
+                      {% set child_path = child_route.split('?')[0] %}
+                      {% set child_view = child_route.split('view=')[1] if 'view=' in child_route else '' %}
+                      {% set child_active = request.path == child_path and (not child_view or request.args.get('view') == child_view) %}
+                      <a class="source-nav-item source-nav-subitem {% if child_active %}active{% endif %}" href="{{ child_route }}"><span class="source-child-icon layui-icon {{ source_nav_icons.get(child_name, 'layui-icon-file') }}" aria-hidden="true"></span><span class="source-nav-label">{{ child_name }}</span></a>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <a class="source-nav-item source-nav-child {% if is_active %}active{% endif %}" href="{{ route }}"><span class="source-child-icon layui-icon {{ source_nav_icons.get(name, 'layui-icon-file') }}" aria-hidden="true"></span><span class="source-nav-label">{{ name }}</span></a>
+                {% endif %}
+              {% endfor %}
+            {% else %}
+              {% for route, name in entries %}
+                {% set route_path = route.split('?')[0] %}
+                {% set route_view = route.split('view=')[1] if 'view=' in route else '' %}
+                {% set is_active = request.path == route_path and (not route_view or request.args.get('view') == route_view) %}
+                <a class="source-nav-item source-nav-child {% if group in ['系统设置','日志管理'] %}{% if group == '系统设置' %}source-settings-item{% else %}source-log-item{% endif %}{% endif %} {% if is_active %}active{% endif %}" href="{{ route }}"><span class="{% if group == '系统设置' %}source-setting-icon{% elif group == '日志管理' %}source-log-icon{% else %}source-child-icon{% endif %} layui-icon {{ source_nav_icons.get(name, 'layui-icon-file') }}" aria-hidden="true"></span><span class="source-nav-label">{{ name }}</span></a>
+              {% endfor %}
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  </aside>
+  {% endif %}
+  <main class="{{ 'user-content' if role == 'user' else 'content' }}">{% if role == 'admin' %}<div class="crumb">首页 / {{ title }}</div>{% endif %}{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}{% if role == 'user' %}<footer class="user-footer">{{ brand_settings.get('copyright', '© 2026 中国南方电网有限责任公司 · 保留所有权利') }}</footer>{% endif %}</main>
+{% if role == 'admin' %}<script>
+function toggleSourceNavGroup(toggle) {
+  const toggles = document.querySelectorAll('[data-nav-group-toggle]');
+  const id = toggle.getAttribute('data-nav-group');
+  const open = toggle.getAttribute('data-nav-open') === 'true';
+  const nextOpen = !open;
+  const currentList = toggle.nextElementSibling;
+  const currentCaret = toggle.querySelector('.source-nav-caret');
+  toggle.setAttribute('data-nav-open', String(nextOpen));
+  if (currentList) currentList.hidden = !nextOpen;
+  if (currentCaret) {
+    currentCaret.classList.toggle('layui-icon-up', nextOpen);
+    currentCaret.classList.toggle('layui-icon-down', !nextOpen);
+  }
+  toggles.forEach((other) => {
+    const otherId = other.getAttribute('data-nav-group');
+    const otherList = other.nextElementSibling;
+    const otherCaret = other.querySelector('.source-nav-caret');
+    if (otherId === id) return;
+    const shouldOpen = false;
+    other.setAttribute('data-nav-open', String(shouldOpen));
+    if (otherList) otherList.hidden = !shouldOpen;
+    if (otherCaret) {
+      otherCaret.classList.toggle('layui-icon-up', shouldOpen);
+      otherCaret.classList.toggle('layui-icon-down', !shouldOpen);
+    }
+  });
+}
+function toggleSourceNavSubgroup(toggle) {
+  const currentList = toggle.nextElementSibling;
+  if (!currentList) return;
+  const parentList = toggle.closest('[data-nav-group-list]');
+  const open = toggle.getAttribute('data-nav-open') === 'true';
+  const nextOpen = !open;
+  toggle.setAttribute('data-nav-open', String(nextOpen));
+  currentList.hidden = !nextOpen;
+  toggle.classList.toggle('source-nav-subheading-active', nextOpen);
+  const caret = toggle.querySelector('.source-nav-caret');
+  if (caret) {
+    caret.classList.toggle('layui-icon-up', nextOpen);
+    caret.classList.toggle('layui-icon-down', !nextOpen);
+  }
+  parentList?.querySelectorAll('[data-nav-subgroup-toggle]').forEach((other) => {
+    if (other === toggle) return;
+    const otherList = other.nextElementSibling;
+    const otherCaret = other.querySelector('.source-nav-caret');
+    other.setAttribute('data-nav-open', 'false');
+    other.classList.remove('source-nav-subheading-active');
+    if (otherList) otherList.hidden = true;
+    if (otherCaret) {
+      otherCaret.classList.remove('layui-icon-up');
+      otherCaret.classList.add('layui-icon-down');
+    }
+  });
+}
+document.querySelectorAll('[data-nav-group-toggle][data-nav-open="true"]').forEach((toggle) => toggle.classList.add('source-nav-heading-active'));
+document.querySelectorAll('.source-nav-item.active').forEach((item) => {
+  const list = item.closest('.source-nav-group-list');
+  const heading = list && list.previousElementSibling;
+  if (list) list.hidden = false;
+  if (heading && heading.matches('[data-nav-group-toggle]')) {
+    heading.setAttribute('data-nav-open', 'true');
+    heading.classList.add('source-nav-heading-active');
+    heading.querySelector('.source-nav-caret')?.classList.replace('layui-icon-down', 'layui-icon-up');
+  }
+});
+document.querySelectorAll('.source-nav-subitem.active').forEach((item) => {
+  const list = item.closest('.source-nav-subgroup-list');
+  const toggle = list && list.previousElementSibling;
+  if (list) list.hidden = false;
+  if (toggle && toggle.matches('[data-nav-subgroup-toggle]')) {
+    toggle.setAttribute('data-nav-open', 'true');
+    toggle.classList.add('source-nav-subheading-active');
+    toggle.querySelector('.source-nav-caret')?.classList.replace('layui-icon-down', 'layui-icon-up');
+  }
+});
+(() => {
+  const widget = document.querySelector('[data-notification-widget]');
+  if (!widget) return;
+  const trigger = widget.querySelector('.admin-bell');
+  const panel = widget.querySelector('.admin-notification-panel');
+  const close = () => { panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); };
+  trigger.addEventListener('click', (event) => {
+    event.stopPropagation();
+    panel.hidden = !panel.hidden;
+    trigger.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  panel.addEventListener('click', (event) => event.stopPropagation());
+  document.addEventListener('click', close);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+})();
+</script>{% elif role == 'user' %}<script>
+(() => {
+  const notification = document.querySelector('[data-user-notification]');
+  const account = document.querySelector('[data-user-account]');
+  const notificationTrigger = notification && notification.querySelector('.user-notification-trigger');
+  const notificationPanel = notification && notification.querySelector('.user-notification-panel');
+  const accountTrigger = account && account.querySelector('.user-account-trigger');
+  const closeAll = () => {
+    if (notificationPanel) { notificationPanel.hidden = true; notificationTrigger.setAttribute('aria-expanded', 'false'); }
+    if (account) { account.classList.remove('is-open'); accountTrigger.setAttribute('aria-expanded', 'false'); }
+  };
+  notificationTrigger?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const open = notificationPanel.hidden;
+    if (account) { account.classList.remove('is-open'); accountTrigger.setAttribute('aria-expanded', 'false'); }
+    notificationPanel.hidden = !open;
+    notificationTrigger.setAttribute('aria-expanded', String(open));
+  });
+  notificationPanel?.addEventListener('click', (event) => event.stopPropagation());
+  accountTrigger?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const open = !account.classList.contains('is-open');
+    if (notificationPanel) { notificationPanel.hidden = true; notificationTrigger.setAttribute('aria-expanded', 'false'); }
+    account.classList.toggle('is-open', open);
+    accountTrigger.setAttribute('aria-expanded', String(open));
+  });
+  account?.querySelector('.user-account-dropdown')?.addEventListener('click', (event) => event.stopPropagation());
+  document.addEventListener('click', closeAll);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeAll(); });
+})();
+</script>{% endif %}</body></html>

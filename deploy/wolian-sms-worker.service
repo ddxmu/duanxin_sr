@@ -1,0 +1,14 @@
+[Unit]
+Description=Wolian reviewed SMS task dispatcher
+After=network-online.target mariadb.service wolian-admin.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/wolian-sms/current
+EnvironmentFile=/etc/wolian-sms.env
+ExecStart=/usr/bin/python3 /opt/wolian-sms/current/sms_worker.py
+TimeoutStartSec=65
+UMask=0077
+

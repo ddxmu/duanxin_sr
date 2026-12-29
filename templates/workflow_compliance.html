@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="workflow-panel"><div class="workflow-head"><div><h1>{{ title }}</h1><p class="workflow-note">审核、发送决策、退订和风控配置均以追加方式留存；每条记录带有前一条哈希，便于核验是否被改写。</p></div><a href="/SystemSetting/setting?view=risk">发送风控</a></div>
+  <div class="workflow-table-wrap"><table class="workflow-table"><thead><tr><th>时间</th><th>事件</th><th>对象</th><th>决定</th><th>原因</th><th>操作人</th><th>数据 / 哈希</th></tr></thead><tbody>
+  {% for row in rows %}<tr><td>{{ row.created_at }}</td><td>{{ row.event_type }}</td><td>{{ row.subject_type }} #{{ row.subject_id }}{% if row.owner_id %}<small class="workflow-small">账号 #{{ row.owner_id }}</small>{% endif %}</td><td>{{ row.decision }}</td><td>{{ row.reason|mask_sensitive }}</td><td>{{ row.actor|mask_sensitive }}</td><td><details><summary>查看快照</summary><pre class="workflow-content">{{ row.payload|mask_sensitive }}</pre><small class="workflow-small">前一条：{{ row.previous_hash or '—' }}<br>本条：{{ row.event_hash }}</small></details></td></tr>{% else %}<tr><td colspan="7">暂无合规事件</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

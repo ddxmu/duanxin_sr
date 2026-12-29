@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="source-finance-page">
+  {% if kind == 'balance' %}
+  <div class="source-finance-kpis">{% for item in finance.kpis %}<article><small>{{ item.label }}</small><strong class="{{ item.color }}">{{ item.value }}</strong><span>{{ item.note }}</span></article>{% endfor %}</div>
+  <article class="source-panel source-finance-panel"><header><h2>框架协议</h2></header><div class="source-table-wrap"><table class="source-data-table"><thead><tr><th>企业名称</th><th>合同编号</th><th>合同金额</th><th>已消费</th><th>已付款</th><th>待支付</th><th>可用额度</th><th>有效期</th><th>状态</th></tr></thead><tbody>{% for row in finance.agreements %}<tr><td>{{ row.company }}</td><td>{{ row.code }}</td><td>{{ row.total }}</td><td>{{ row.used }}</td><td>{{ row.paid }}</td><td class="text-orange">{{ row.pending }}</td><td class="text-green">{{ row.available }}</td><td>{{ row.period }}</td><td><span class="source-status success">{{ row.status }}</span></td></tr>{% endfor %}</tbody></table></div></article>
+  <article class="source-panel source-finance-panel"><header><div class="source-tab-strip"><a class="{% if finance.balance_tab == 'payments' %}active{% endif %}" href="{{ finance.tab_urls.payments }}">付款记录</a><a class="{% if finance.balance_tab == 'settlements' %}active{% endif %}" href="{{ finance.tab_urls.settlements }}">渠道结算</a></div></header>{% if finance.balance_tab == 'settlements' %}<div class="source-table-wrap"><table class="source-data-table"><thead><tr><th>账期</th><th>通道</th><th>发送量</th><th>结算金额</th><th>状态</th><th>结算日期</th></tr></thead><tbody>{% for row in finance.settlements %}<tr><td>{{ row.period }}</td><td>{{ row.channel }}</td><td>{{ row.sent }} 条</td><td>{{ row.amount }}</td><td><span class="source-status {{ 'success' if row.status == '已结算' else 'pending' }}">{{ row.status }}</span></td><td>{{ row.settled_at }}</td></tr>{% endfor %}</tbody></table></div><footer class="source-table-footer">共 {{ finance.settlements|length }} 条　每页 20 条　<span class="pager-current">1</span></footer>{% else %}<div class="source-table-wrap"><table class="source-data-table"><thead><tr><th>日期</th><th>企业名称</th><th>金额</th><th>付款方式</th><th>状态</th><th>关联账单</th><th>备注</th></tr></thead><tbody>{% for row in finance.payments %}<tr><td>{{ row.date }}</td><td>{{ row.company }}</td><td>{{ row.amount }}</td><td>{{ row.method }}</td><td><span class="source-status success">{{ row.status }}</span></td><td>{{ row.bill }}</td><td>{{ row.note }}</td></tr>{% endfor %}</tbody></table></div><footer class="source-table-footer">共 {{ finance.payments|length }} 条　每页 20 条　<span class="pager-current">1</span></footer>{% endif %}</article>
+  {% else %}
+  <div class="source-finance-kpis">{% for item in finance.billing_kpis %}<article><small>{{ item.label }}</small><strong class="{{ item.color }}">{{ item.value }}</strong><span>{{ item.note }}</span></article>{% endfor %}</div>
+  <article class="source-panel source-billing-chart"><header><h2>月度费用趋势</h2></header><svg id="billing-trend-svg" viewBox="0 0 1000 280" role="img" aria-label="月度费用趋势"></svg></article>
+  <article class="source-panel source-finance-panel"><header><h2>账单记录</h2></header><div class="source-table-wrap"><table class="source-data-table"><thead><tr><th>账单周期</th><th>租户</th><th>发送量</th><th>费用</th><th>状态</th><th>操作</th></tr></thead><tbody>{% for row in finance.bills %}<tr><td>{{ row.period }}</td><td>{{ row.company }}</td><td>{{ row.sent }}</td><td>{{ row.cost }}</td><td><span class="source-status pending">{{ row.status }}</span></td><td><button class="table-link" type="button">详情</button></td></tr>{% endfor %}</tbody></table></div><footer class="source-table-footer">共 {{ finance.bills|length }} 条　每页 20 条　<span class="pager-current">1</span></footer></article>
+  <article class="source-panel source-finance-panel"><header><h2>定价规则</h2></header><div class="source-table-wrap"><table class="source-data-table"><thead><tr><th>通道</th><th>短信类型</th><th>单价</th></tr></thead><tbody>{% for row in finance.pricing %}<tr><td>{{ row.channel }}</td><td>{{ row.kind }}</td><td>{{ row.price }}</td></tr>{% endfor %}</tbody></table></div></article>
+  {% endif %}
+</section>
+{% if kind == 'billing' %}<script>
+(() => {
+  const svg = document.getElementById('billing-trend-svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  const values = {{ finance.trend|tojson }};
+  const labels = {{ finance.trend_labels|tojson }};
+  const max = Math.ceil(Math.max(...values, 1) * 1.2 / 100) * 100;
+  const left = 108, right = 948, top = 34, bottom = 238, barWidth = 72;
+  const firstX = left + barWidth / 2, lastX = right - barWidth / 2;
+  const xAt = (index) => firstX + (lastX - firstX) * index / Math.max(labels.length - 1, 1);
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(ns, name);
+    Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, value));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const animations = [];
+  for (let index = 0; index <= 4; index += 1) {
+    const y = top + (bottom - top) * index / 4;
+    svg.appendChild(el('line', {x1: left, y1: y, x2: right, y2: y, class: 'source-svg-grid-line'}));
+    svg.appendChild(el('text', {x: left - 16, y: y + 4, class: 'source-svg-axis-label', 'text-anchor': 'end'}, '¥' + Math.round(max - max * index / 4).toLocaleString()));
+  }
+  labels.forEach((label, index) => {
+    svg.appendChild(el('text', {x: xAt(index), y: bottom + 28, class: 'source-svg-axis-label', 'text-anchor': 'middle'}, label));
+  });
+  values.forEach((value, index) => {
+    const x = xAt(index);
+    const height = (bottom - top) * value / max;
+    const y = bottom - height;
+    const bar = el('rect', {x: x - barWidth / 2, y, width: barWidth, height, rx: 7, fill: '#4b88eb', class: 'source-billing-bar'});
+    const riseY = el('animate', {attributeName: 'y', from: bottom, to: y, dur: '720ms', begin: 'indefinite', fill: 'freeze'});
+    const riseHeight = el('animate', {attributeName: 'height', from: 0, to: height, dur: '720ms', begin: 'indefinite', fill: 'freeze'});
+    bar.append(riseY, riseHeight);
+    svg.appendChild(bar);
+    const valueLabel = el('text', {x, y: y - 11, class: 'source-svg-axis-label source-billing-value', 'text-anchor': 'middle', fill: '#536173', opacity: 1}, '¥' + value.toLocaleString());
+    const fadeIn = el('animate', {attributeName: 'opacity', from: 0, to: 1, dur: '260ms', begin: 'indefinite', fill: 'freeze'});
+    valueLabel.appendChild(fadeIn);
+    svg.appendChild(valueLabel);
+    animations.push([riseY, riseHeight, fadeIn]);
+  });
+  requestAnimationFrame(() => animations.forEach((group, index) => {
+    window.setTimeout(() => group.forEach((animation) => {
+      try { animation.beginElement(); } catch (error) { /* SVG animation unsupported: final attributes remain visible. */ }
+    }), index * 90);
+  }));
+})();
+</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="user-section modal-form"><h1>基本信息</h1><form method="post" class="form-grid"><label>企业账号<input value="{{ account|mask_sensitive }}" disabled></label><label>经办人<input name="operator_name" value="{{ profile.operator_name }}" required></label><label>经办人手机<input name="operator_mobile" value="{{ profile.operator_mobile|mask_mobile }}" required></label><label>联系电话<input name="phone" value="{{ profile.phone|mask_mobile }}" required></label><div><button type="submit">保存信息</button></div></form></section><section class="user-section"><h2>账号设置</h2><p>如需修改登录密码，请进入 <a class="link-button" href="/change-password.html">修改密码</a>。</p></section>
+{% endblock %}

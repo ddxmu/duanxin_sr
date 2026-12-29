@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="workflow-panel"><div class="workflow-head"><h1>短信发送申请</h1><a href="/task-list.html">查看发送任务</a></div><p class="workflow-note">仅可使用本账号已审核通过的签名和模板。提交后由管理端审核，审核通过自动发送；营销短信末尾强制添加“拒收请回复R”。</p>
+{% if not eligible %}<div class="workflow-preview">企业注册资料尚未审核通过，请先到 <a href="/company.html">企业信息</a> 补充资料。</div>{% elif not templates %}<div class="workflow-preview">暂无可发送的已审核模板，请依次完成 <a href="/sign-list.html">签名报备</a> 和 <a href="/template-list.html">模板报备</a>。</div>{% else %}
+<form method="post" class="workflow-form" id="workflow-send"><input type="hidden" name="csrf_token" value="{{ workflow_csrf }}"><input type="hidden" name="submission_token" value="{{ submission_token }}">
+<label>已审核短信模板*<select name="template_id" id="workflow-template" required><option value="">请选择模板</option>{% for row in templates %}<option value="{{ row.id }}">{{ row.name }} · {{ row.usage_name }} · 【{{ row.signature_content }}】</option>{% endfor %}</select></label><label>短信产品*<select name="product_id" required>{% for row in products %}<option value="{{ row.id }}">{{ row.name }} · ¥{{ row.price }}/条</option>{% endfor %}</select></label>
+<label class="wide">接收号码*<textarea name="mobile" required placeholder="每行一个手机号，或用逗号分隔。自动去重，每次最多 5000 个号码。">{{ request.form.get('mobile','') }}</textarea></label>
+<label class="wide">模板变量（JSON 对象）<textarea name="parameters" id="workflow-parameters" placeholder='例如：{"code":"123456"}；没有变量时填写 {}。'>{{ request.form.get('parameters','{}') }}</textarea></label>
+<div class="wide"><strong>最终内容预览</strong><div class="workflow-preview" id="workflow-preview">请选择模板</div><small class="workflow-small" id="workflow-length"></small></div>
+<div class="wide workflow-actions"><button type="submit">提交发送任务审核</button></div></form>
+<script>
+(() => {
+  const data = {{ template_preview_data|default([])|tojson }};
+  const select = document.getElementById('workflow-template'), parameters = document.getElementById('workflow-parameters'), preview = document.getElementById('workflow-preview'), length = document.getElementById('workflow-length');
+  const update = () => {
+    const row = data.find(item => String(item.id) === select.value);
+    if (!row) { preview.textContent = '请选择模板'; length.textContent = ''; return; }
+    try {
+      const values = JSON.parse(parameters.value || '{}');
+      if (!values || Array.isArray(values) || typeof values !== 'object') throw new Error('变量须为 JSON 对象');
+      let body = row.content.trim(), sign = row.signature_content.replace(/^[【]|[】]$/g,'');
+      const prefix = `【${sign}】`; if (body.startsWith(prefix)) body = body.slice(prefix.length).trimStart();
+      body = body.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, key) => { if (!(key in values)) throw new Error(`请填写变量：${key}`); return String(values[key]); });
+      if (row.usage_name === '营销') body = body.replace(/(?:\s*拒收请回复[Rr])+\s*$/g,'').trimEnd() + '拒收请回复R';
+      const text = prefix + body; preview.textContent = text;
+      length.textContent = `${text.length} 字符 · ${text.length <= 70 ? 1 : Math.ceil(text.length / 67)} 条计费单位/号码；后台按最终内容审核。`;
+    } catch (error) { preview.textContent = error.message; length.textContent = ''; }
+  };
+  select.addEventListener('change', update); parameters.addEventListener('input', update); update();
+})();
+</script>
+{% endif %}</section>
+{% endblock %}

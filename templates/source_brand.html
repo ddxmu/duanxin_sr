@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="source-brand-page">
+  <div class="source-page-heading source-brand-heading">
+    <div><h1>品牌信息</h1><p>统一管理系统品牌、版权与界面风格</p></div>
+    <button class="source-outline-btn" type="button" onclick="window.location.reload()">↻ 刷新</button>
+  </div>
+
+  <article class="source-panel source-brand-card">
+    <header><div><h2>基础品牌信息</h2><p>保存后登录页、侧边栏、页脚、浏览器标题同步生效</p></div></header>
+    <form class="source-brand-form" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="action" value="save_brand">
+      <label><span>系统名称<i>*</i></span><input name="system_name" value="{{ settings.system_name }}" required></label>
+      <label><span>公司全称<i>*</i></span><input name="company_name" value="{{ settings.company_name }}" required></label>
+      <label><span>ICP 备案号</span><input name="icp" value="{{ settings.icp }}" placeholder="暂无备案可留空"></label>
+      <label class="source-brand-wide"><span>版权文案</span><input name="copyright" value="{{ settings.copyright }}"></label>
+      <label class="source-brand-wide source-brand-logo-field"><span>登录 Logo</span><div class="source-brand-logo-row"><div class="source-brand-logo-preview">{% if settings.logo_present %}<img src="/brand-logo" alt="当前登录 Logo">{% else %}<span>暂无 Logo</span>{% endif %}</div><div class="source-brand-logo-upload"><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"><small>支持 PNG、JPG、WebP，最大 2MB；保存后登录页立即同步。</small></div></div></label>
+      <div class="source-brand-actions"><button class="source-primary-btn" type="submit">保 存</button><span>品牌信息会在下次打开页面时同步显示</span></div>
+    </form>
+  </article>
+
+  <article class="source-panel style-settings-section">
+    <header><div><h2>系统风格设置</h2><p>选择管理端的颜色与样式，保存后立即生效</p></div><span class="style-current">当前：{{ style_options[settings.style_variant].name }}</span></header>
+    <form class="style-settings-form" method="post">
+      <input type="hidden" name="action" value="save_style">
+      <div class="style-theme-grid">
+        {% set style_family = namespace(value='') %}
+        {% for key, option in style_options.items() %}
+        {% if option.family != style_family.value %}
+        {% set style_family.value = option.family %}
+        <div class="style-theme-group-title">{{ option.family }}</div>
+        {% endif %}
+        <label class="style-theme-card {% if settings.style_variant == key %}selected{% endif %}">
+          <input type="radio" name="style_variant" value="{{ key }}" {% if settings.style_variant == key %}checked{% endif %}>
+          <span class="style-theme-preview theme-preview-{{ key }}" style="--preview-accent:{{ option.accent }};--preview-sidebar:{{ option.sidebar }};--preview-soft:{{ option.soft|default('#f3f5f8') }}" aria-hidden="true"><span class="theme-preview-sidebar"></span><span class="theme-preview-main"><span></span><i></i><b></b></span></span>
+          <span class="style-theme-copy"><strong>{{ option.name }}</strong><small>{{ option.description }}</small><em class="style-check">✓</em></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="style-settings-actions"><button class="source-primary-btn" type="submit">保存风格设置</button><span>颜色、按钮、侧栏高亮将同步更新</span></div>
+    </form>
+  </article>
+
+  <article class="source-panel menu-layout-section">
+    <header><div><h2>一级菜单排列与显示</h2><p>可修改一级、二级菜单名称；展开菜单后可拖动或使用上移/下移调整顺序，保存后刷新管理端生效。</p></div><span class="style-current">840 管理端</span></header>
+    <form class="menu-layout-form" method="post">
+      <input type="hidden" name="action" value="save_menu_layout">
+      <div class="menu-layout-tip">工作台与合规总览始终保留为固定入口。隐藏的菜单不会删除数据，可随时重新勾选恢复。</div>
+      <div class="menu-layout-list" data-menu-layout-list>
+        {% for item in menu_layout %}
+        <div class="menu-layout-group" data-menu-group>
+        <div class="menu-layout-row" draggable="true" data-menu-key="{{ item.key }}">
+          <span class="menu-layout-drag" aria-hidden="true">⠿</span>
+          <span class="menu-layout-index">{{ loop.index }}</span>
+          <button type="button" class="menu-layout-expand" data-menu-expand aria-expanded="false" aria-label="展开二级菜单" title="点击展开二级菜单">＋</button>
+          <span class="menu-layout-name"><input class="menu-layout-label" name="menu_label__{{ item.key }}" value="{{ item.label }}" readonly><small>{{ item.children }} 个菜单入口</small></span>
+          <button type="button" class="menu-layout-edit" data-menu-edit>编辑名称</button>
+          <label class="menu-layout-visible"><input type="checkbox" name="menu_visible" value="{{ item.key }}" {% if item.visible %}checked{% endif %} {% if item.fixed %}disabled{% endif %}> <span>{{ '固定显示' if item.fixed else '显示' }}</span></label>
+          <input type="hidden" name="menu_order" value="{{ item.key }}">
+          <div class="menu-layout-move"><button type="button" class="menu-move-up" aria-label="上移">↑</button><button type="button" class="menu-move-down" aria-label="下移">↓</button></div>
+        </div>
+        <div class="menu-layout-children" data-menu-children hidden>
+          <div class="menu-layout-children-head">二级菜单 <small>可修改名称并调整顺序</small></div>
+          <div class="menu-layout-child-list" data-menu-child-list>
+            {% for child in item.entries %}
+            <div class="menu-layout-child-row" draggable="true">
+              <span class="menu-layout-drag" aria-hidden="true">⠿</span>
+              <span class="menu-layout-child-index">{{ loop.index }}</span>
+              <input type="hidden" name="menu_child_order__{{ item.key }}" value="{{ child.key }}">
+              <input class="menu-layout-child-label" name="menu_child_label__{{ item.key }}" value="{{ child.label }}" readonly>
+              <button type="button" class="menu-layout-edit menu-layout-child-edit" data-menu-edit>编辑名称</button>
+              <div class="menu-layout-move"><button type="button" class="menu-child-move-up" aria-label="二级菜单上移">↑</button><button type="button" class="menu-child-move-down" aria-label="二级菜单下移">↓</button></div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="menu-layout-actions"><button class="source-primary-btn" type="submit">保存菜单设置</button><span>一级菜单和展开后的二级菜单名称、顺序会一并保存</span></div>
+    </form>
+  </article>
+</section>
+<script>
+document.querySelectorAll('.style-theme-card input').forEach(input => input.addEventListener('change', () => {
+  document.querySelectorAll('.style-theme-card').forEach(card => card.classList.toggle('selected', card.querySelector('input') === input));
+}));
+const adminStyleForm = document.querySelector('.style-settings-section form');
+if (adminStyleForm) adminStyleForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const selected = adminStyleForm.querySelector('input[name="style_variant"]:checked');
+  try {
+    if (selected) await fetch('/api/wolian-theme/preference', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({scope:'admin', theme_key:selected.value})});
+  } catch (_) {
+    // The application setting remains authoritative if the optional theme store is unavailable.
+  }
+  HTMLFormElement.prototype.submit.call(adminStyleForm);
+});
+const menuLayoutList = document.querySelector('[data-menu-layout-list]');
+if (menuLayoutList) {
+  let draggingGroup = null;
+  const refreshMenuPositions = () => menuLayoutList.querySelectorAll('.menu-layout-group').forEach((group, index) => {
+    const number = group.querySelector('.menu-layout-index');
+    if (number) number.textContent = index + 1;
+  });
+  const refreshChildPositions = list => list?.querySelectorAll('.menu-layout-child-row').forEach((row, index) => {
+    const number = row.querySelector('.menu-layout-child-index');
+    if (number) number.textContent = index + 1;
+  });
+  const toggleEdit = button => {
+    const input = button.closest('.menu-layout-row, .menu-layout-child-row')?.querySelector('input.menu-layout-label, input.menu-layout-child-label');
+    if (!input) return;
+    input.readOnly = !input.readOnly;
+    button.textContent = input.readOnly ? '编辑名称' : '完成';
+    if (!input.readOnly) { input.focus(); input.select(); }
+  };
+  menuLayoutList.querySelectorAll('.menu-layout-row').forEach(row => {
+    row.addEventListener('dragstart', event => {
+      draggingGroup = row.closest('.menu-layout-group');
+      draggingGroup?.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+    });
+    row.addEventListener('dragover', event => {
+      event.preventDefault();
+      const target = row.closest('.menu-layout-group');
+      if (!draggingGroup || !target || draggingGroup === target) return;
+      const before = event.clientY < row.getBoundingClientRect().top + row.offsetHeight / 2;
+      menuLayoutList.insertBefore(draggingGroup, before ? target : target.nextSibling);
+      refreshMenuPositions();
+    });
+    row.addEventListener('dragend', () => { draggingGroup?.classList.remove('dragging'); draggingGroup = null; refreshMenuPositions(); });
+  });
+  menuLayoutList.querySelectorAll('[data-menu-expand]').forEach(button => button.addEventListener('click', () => {
+    const panel = button.closest('.menu-layout-group')?.querySelector('[data-menu-children]');
+    if (!panel) return;
+    const expanded = !panel.hidden;
+    panel.hidden = expanded;
+    button.textContent = expanded ? '＋' : '−';
+    button.setAttribute('aria-expanded', String(!expanded));
+  }));
+  menuLayoutList.querySelectorAll('[data-menu-edit]').forEach(button => button.addEventListener('click', () => toggleEdit(button)));
+  menuLayoutList.querySelectorAll('.menu-layout-group').forEach(group => {
+    const list = group.querySelector('[data-menu-child-list]');
+    if (!list) return;
+    let draggingChild = null;
+    list.querySelectorAll('.menu-layout-child-row').forEach(row => {
+      row.addEventListener('dragstart', event => { draggingChild = row; row.classList.add('dragging'); event.dataTransfer.effectAllowed = 'move'; });
+      row.addEventListener('dragover', event => {
+        event.preventDefault();
+        if (!draggingChild || draggingChild === row) return;
+        const before = event.clientY < row.getBoundingClientRect().top + row.offsetHeight / 2;
+        list.insertBefore(draggingChild, before ? row : row.nextSibling);
+        refreshChildPositions(list);
+      });
+      row.addEventListener('dragend', () => { draggingChild?.classList.remove('dragging'); draggingChild = null; refreshChildPositions(list); });
+    });
+  });
+  menuLayoutList.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.matches('[data-menu-edit]')) return;
+    const group = button.closest('.menu-layout-group');
+    if (button.matches('[data-menu-expand]')) return;
+    if (button.classList.contains('menu-move-up') && group?.previousElementSibling) menuLayoutList.insertBefore(group, group.previousElementSibling);
+    if (button.classList.contains('menu-move-down') && group?.nextElementSibling) menuLayoutList.insertBefore(group.nextElementSibling, group);
+    const childRow = button.closest('.menu-layout-child-row');
+    const childList = childRow?.closest('[data-menu-child-list]');
+    if (childList && button.classList.contains('menu-child-move-up') && childRow.previousElementSibling) childList.insertBefore(childRow, childRow.previousElementSibling);
+    if (childList && button.classList.contains('menu-child-move-down') && childRow.nextElementSibling) childList.insertBefore(childRow.nextElementSibling, childRow);
+    refreshMenuPositions();
+    refreshChildPositions(childList);
+  });
+}
+</script>
+<style>
+  body.admin .menu-layout-section{margin-bottom:18px;overflow:hidden}
+  body.admin .menu-layout-section>header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:0 24px;border-bottom:1px solid #edf1f5}
+  body.admin .menu-layout-section>header h2{margin:0 0 5px;color:#273b56;font-size:20px} body.admin .menu-layout-section>header p{margin:0;color:#8994a4;font-size:12px}
+  body.admin .menu-layout-form{padding:20px 24px 24px}
+  body.admin .menu-layout-tip{margin-bottom:14px;padding:12px 14px;border-left:3px solid var(--wl-accent,#3d7cf3);border-radius:6px;background:var(--wl-accent-soft,#eef4ff);color:#63748b;font-size:13px}
+  body.admin .menu-layout-list{display:grid;gap:9px}
+  body.admin .menu-layout-group{display:grid;gap:0} body.admin .menu-layout-group.dragging{opacity:.6}
+  body.admin .menu-layout-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid #dce5ef;border-radius:9px;background:#fff;cursor:grab;transition:border-color .15s,box-shadow .15s,transform .15s}
+  body.admin .menu-layout-row:hover{border-color:#a9c7ef;box-shadow:0 4px 12px rgba(42,85,142,.08)} body.admin .menu-layout-row.dragging{border-color:var(--wl-accent,#3d7cf3);transform:scale(.995)}
+  body.admin .menu-layout-drag{width:20px;color:#98a8ba;font-size:24px;line-height:1;text-align:center;cursor:grab} body.admin .menu-layout-index{display:inline-grid;width:28px;height:28px;place-items:center;border-radius:50%;color:#286fd3;background:#eef4ff;font-size:13px;font-weight:700}
+  body.admin .menu-layout-expand{display:inline-grid;place-items:center;width:30px;height:30px;margin:0;padding:0!important;border:1px solid var(--wl-accent,#3d7cf3)!important;border-radius:6px;color:#fff!important;background:var(--wl-accent,#3d7cf3)!important;cursor:pointer;font-family:Arial,"Helvetica Neue",sans-serif;font-size:20px;line-height:1;text-align:center}
+  body.admin .menu-layout-name{display:grid;gap:3px;min-width:190px;flex:1} body.admin .menu-layout-name small{color:#8b99a9;font-size:12px}
+  body.admin .menu-layout-label,body.admin .menu-layout-child-label{width:100%;min-width:0;padding:4px 6px;border:1px solid transparent;border-radius:5px;background:transparent;color:#344b68;font-size:15px;font-weight:700;outline:none}
+  body.admin .menu-layout-label:not([readonly]),body.admin .menu-layout-child-label:not([readonly]){border-color:#a9c7ef;background:#f7fbff}
+  body.admin .menu-layout-edit{padding:6px 9px;border:1px solid var(--wl-accent,#3d7cf3)!important;border-radius:6px;color:#fff!important;background:var(--wl-accent,#3d7cf3)!important;cursor:pointer;font-size:12px;white-space:nowrap}
+  body.admin .menu-layout-edit:hover{color:#fff!important;background:var(--wl-accent-dark,#2f6fc8)!important;border-color:var(--wl-accent-dark,#2f6fc8)!important}
+  body.admin .menu-layout-visible{display:flex;align-items:center;gap:6px;min-width:82px;color:#61728a;font-size:13px;white-space:nowrap} body.admin .menu-layout-visible input{accent-color:var(--wl-accent,#3d7cf3)}
+  body.admin .menu-layout-move{display:flex;gap:5px} body.admin .menu-layout-move button{width:30px;height:30px;border:1px solid var(--wl-accent,#3d7cf3)!important;border-radius:6px;color:#fff!important;background:var(--wl-accent,#3d7cf3)!important;cursor:pointer;font-size:16px} body.admin .menu-layout-move button:hover{color:#fff!important;background:var(--wl-accent-dark,#2f6fc8)!important;border-color:var(--wl-accent-dark,#2f6fc8)!important}
+  body.admin .menu-layout-children{margin:0 14px 0 58px;padding:10px 14px 12px;border:1px solid #e3ebf4;border-top:0;border-radius:0 0 9px 9px;background:#f8fbff}
+  body.admin .menu-layout-children-head{margin-bottom:7px;color:#526983;font-size:13px;font-weight:700}.menu-layout-children-head small{margin-left:7px;color:#93a2b3;font-weight:400}
+  body.admin .menu-layout-child-list{display:grid;gap:6px}.menu-layout-child-row{display:flex;align-items:center;gap:9px;min-height:43px;padding:5px 8px;border:1px solid #e0e9f3;border-radius:7px;background:#fff;cursor:grab}.menu-layout-child-row.dragging{opacity:.6;border-color:var(--wl-accent,#3d7cf3)}
+  body.admin .menu-layout-child-index{display:inline-grid;width:23px;height:23px;place-items:center;border-radius:50%;color:#5179aa;background:#eef4ff;font-size:11px;font-weight:700}.menu-layout-child-label{flex:1;font-size:13px!important;font-weight:600!important}
+  body.admin .menu-layout-child-edit{font-size:11px;padding:5px 7px}
+  body.admin .menu-layout-actions{display:flex;align-items:center;gap:14px;margin-top:18px;color:#8994a4;font-size:12px} body.admin .menu-layout-actions .source-primary-btn{min-height:38px;padding:8px 20px;font-size:13px;color:#fff!important}
+  @media(max-width:620px){body.admin .menu-layout-section>header{align-items:flex-start;flex-direction:column;padding:18px 16px}body.admin .menu-layout-form{padding:16px}body.admin .menu-layout-row{gap:7px;padding:8px;flex-wrap:wrap}.menu-layout-name{min-width:0!important;flex:1 1 150px!important}.menu-layout-edit{order:4}.menu-layout-visible{min-width:auto!important}.menu-layout-move button{width:27px!important;height:27px!important}.menu-layout-children{margin-left:14px!important}.menu-layout-child-row{flex-wrap:wrap}.menu-layout-child-label{flex:1 1 150px}.menu-layout-actions{align-items:flex-start!important;flex-direction:column}}
+</style>
+{% endblock %}
